@@ -34,13 +34,18 @@ export function LibraryList({ userRef }: Props) {
         return <p>Библиотека пуста</p>;
       }
       return (
-        <ul>
+        <ul className="divide-y divide-white/7">
           {state.page.items.map((item) => (
-            <li key={item.title.id}>
-              {itemLabel(item)} — {statusLabels[item.status]}
+            <li key={item.title.id} className="flex items-baseline justify-between gap-4 py-4">
+              <span className="text-text">{itemLabel(item)}</span>
+              <span className="shrink-0 text-sm">{statusLabels[item.status]}</span>
             </li>
           ))}
         </ul>
       );
+    default: {
+      const _exhaustive: never = state;
+      return _exhaustive;
+    }
   }
 }

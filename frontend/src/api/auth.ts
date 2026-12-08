@@ -19,7 +19,10 @@ export type RefreshResult =
 
 async function doRefresh(): Promise<RefreshResult> {
   const token = getRefreshToken();
-  if (token === null) return { kind: "unauthorized" };
+  if (token === null) {
+    clearTokens(); // могли выйти в другой вкладке — забываем и access в памяти
+    return { kind: "unauthorized" };
+  }
 
   const r = await request("POST", "/api/v1/auth/refresh", { refresh_token: token });
 
@@ -50,12 +53,20 @@ async function doRefresh(): Promise<RefreshResult> {
   }
 }
 
+// Вкладки обновляют токен по очереди: два refresh одним токеном бэкенд примет за кражу
+// и отзовёт все сессии. doRefresh читает токен уже внутри блокировки, то есть свежий.
+// navigator.locks нет вне https/localhost — там остаётся защита только внутри вкладки.
+function lockedRefresh(): Promise<RefreshResult> {
+  if (!("locks" in navigator)) return doRefresh();
+  return navigator.locks.request("seans.refresh", doRefresh);
+}
+
 // Single-flight: одновременные вызовы получают один и тот же промис.
 let inflight: Promise<RefreshResult> | null = null;
 
 export function refresh(): Promise<RefreshResult> {
   if (inflight !== null) return inflight;
-  inflight = doRefresh().finally(() => {
+  inflight = lockedRefresh().finally(() => {
     inflight = null;
   });
   return inflight;
@@ -159,4 +170,14 @@ export async function login(body: LoginIn): Promise<LoginResult> {
       return _exhaustive;
     }
   }
+}
+
+// ─── logout ───
+
+export async function logout(): Promise<void> {
+  const token = getRefreshToken();
+  clearTokens(); // выходим сразу, не дожидаясь сервера
+  if (token === null) return;
+  const r = await request("POST", "/api/v1/auth/logout", { refresh_token: token });
+  if (r.kind !== "ok") console.error("logout: токен не отозван на сервере", r);
 }

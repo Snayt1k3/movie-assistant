@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getJson } from "./client";
+import { authedRequest } from "./authed";
 import type { ApiResult } from "./result";
 import type { LibraryPage } from "./types";
 
@@ -34,10 +34,13 @@ export const LibraryPageSchema = z.object({
 }) satisfies z.ZodType<LibraryPage>;
 
 export async function getLibrary(userRef: string, offset = 0): Promise<ApiResult<LibraryPage>> {
-  const r = await getJson(`/api/v1/users/${userRef}/library?limit=20&offset=${offset}`);
-  if (r.kind === "error") {
-    return r;
-  }
+  const r = await authedRequest(
+    "GET",
+    `/api/v1/users/${userRef}/library?limit=20&offset=${offset}`,
+  );
+  if (r.kind === "network_error") return { kind: "error", message: r.message };
+  if (r.kind === "http_error") return { kind: "error", message: `HTTP ${r.status}` };
+
   const parsed = LibraryPageSchema.safeParse(r.data);
 
   if (parsed.success) {

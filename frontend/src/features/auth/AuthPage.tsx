@@ -1,18 +1,14 @@
-import { useState } from "react";
+import { Link } from "react-router";
+import { Logo } from "../../components/Logo";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
+import { useSession } from "./session";
 
-// Роутера пока нет — экран переключается состоянием.
-type View = "login" | "register" | "done";
+type Props = { view: "login" | "register" };
 
-const titles: Record<View, string> = {
-  login: "Вход",
-  register: "Регистрация",
-  done: "Вы вошли",
-};
-
-export function AuthPage() {
-  const [view, setView] = useState<View>("login");
+export function AuthPage({ view }: Props) {
+  // После входа reload() загружает пользователя, и App сам переключается на библиотеку.
+  const { reload } = useSession();
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-295 flex-col px-5 sm:px-14">
@@ -24,73 +20,40 @@ export function AuthPage() {
         <Intro />
 
         <section className="rounded-card bg-surface mx-auto w-full max-w-105 p-6 ring-1 ring-white/6 ring-inset sm:p-8">
-          <h1 className="text-text mb-6 font-serif text-4xl">{titles[view]}</h1>
+          <h1 className="text-text mb-6 font-serif text-4xl">
+            {view === "login" ? "Вход" : "Регистрация"}
+          </h1>
 
-          {view === "login" && (
+          {view === "login" ? (
             <>
-              <LoginForm onSuccess={() => setView("done")} />
-              <Switch
-                question="Нет аккаунта?"
-                action="Зарегистрироваться"
-                onClick={() => setView("register")}
-              />
+              <LoginForm onSuccess={reload} />
+              <Switch question="Нет аккаунта?" action="Зарегистрироваться" to="/register" />
+            </>
+          ) : (
+            <>
+              <RegisterForm onSuccess={reload} />
+              <Switch question="Уже есть аккаунт?" action="Войти" to="/login" />
             </>
           )}
-
-          {view === "register" && (
-            <>
-              <RegisterForm onSuccess={() => setView("done")} />
-              <Switch
-                question="Уже есть аккаунт?"
-                action="Войти"
-                onClick={() => setView("login")}
-              />
-            </>
-          )}
-
-          {/* TODO: заменить переходом в библиотеку, когда появятся сессия и роутер */}
-          {view === "done" && <p role="status">Библиотека скоро появится здесь.</p>}
         </section>
       </main>
     </div>
   );
 }
 
-type SwitchProps = { question: string; action: string; onClick: () => void };
+type SwitchProps = { question: string; action: string; to: string };
 
-function Switch({ question, action, onClick }: SwitchProps) {
+function Switch({ question, action, to }: SwitchProps) {
   return (
     <p className="mt-6 text-center text-sm">
       {question}{" "}
-      <button
-        type="button"
-        onClick={onClick}
-        className="text-accent hover:text-accent-hover focus-visible:outline-accent cursor-pointer rounded-sm py-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+      <Link
+        to={to}
+        className="text-accent hover:text-accent-hover focus-visible:outline-accent rounded-sm py-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {action}
-      </button>
+      </Link>
     </p>
-  );
-}
-
-function Logo() {
-  return (
-    <div className="text-text flex items-center gap-2.5 font-serif text-[25px]">
-      <svg
-        className="text-accent size-6"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="3" y="4" width="18" height="16" rx="2.5" />
-        <path d="M3 9h18M3 15h18M8 4v16M16 4v16" />
-      </svg>
-      Сеанс
-    </div>
   );
 }
 

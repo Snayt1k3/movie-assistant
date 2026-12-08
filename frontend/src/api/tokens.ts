@@ -31,6 +31,16 @@ export function getRefreshToken(): string | null {
   }
 }
 
+// Кто хочет знать, что сессия закончилась (SessionProvider). Возвращает функцию отписки.
+const clearedListeners = new Set<() => void>();
+
+export function onTokensCleared(listener: () => void): () => void {
+  clearedListeners.add(listener);
+  return () => {
+    clearedListeners.delete(listener);
+  };
+}
+
 export function clearTokens(): void {
   access = null;
   try {
@@ -38,4 +48,5 @@ export function clearTokens(): void {
   } catch {
     // хранилище недоступно — значит, и токена там нет
   }
+  for (const listener of clearedListeners) listener();
 }

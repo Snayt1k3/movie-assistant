@@ -1,44 +1,26 @@
-import type { ApiResult } from "./result";
-
-export async function getJson(url: string): Promise<ApiResult<unknown>> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) {
-      return { kind: "error", message: `HTTP ${res.status}` };
-    }
-    const data: unknown = await res.json();
-    return { kind: "ok", data };
-  } catch (e) {
-    let err: string;
-
-    if (e instanceof Error) {
-      err = e.message;
-    } else {
-      err = "network error";
-    }
-
-    return { kind: "error", message: err };
-  }
-}
-
 export type RawResponse =
   | { kind: "ok"; status: number; data: unknown }
   | { kind: "http_error"; status: number; body: unknown }
   | { kind: "network_error"; message: string };
 
-type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export async function request(
   method: Method,
   url: string,
   body?: unknown, // тело запроса; `?:` — чтобы GET вызывался без третьего аргумента
+  accessToken?: string,
 ): Promise<RawResponse> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (accessToken !== undefined) headers["Authorization"] = `Bearer ${accessToken}`;
+
   let res: Response;
 
   try {
     res = await fetch(url, {
       method,
-      headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (e) {
