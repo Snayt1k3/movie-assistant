@@ -1,33 +1,42 @@
-import { Link } from "react-router";
-import { logout } from "../api/auth";
+import { Link, NavLink } from "react-router";
 import type { User } from "../api/types";
 import { SearchBox } from "../features/search/SearchBox";
+import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Logo";
+import { sections } from "./sections";
 
 type Props = { user: User };
 
 export function AppHeader({ user }: Props) {
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-4 py-5 sm:flex-nowrap">
-      <Link
-        to="/library"
-        aria-label="Сеанс, к библиотеке"
-        className="focus-visible:outline-accent rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
-      >
-        <Logo />
-      </Link>
-      {/* На телефоне поиск уходит на вторую строку */}
-      <div className="order-last w-full sm:order-none sm:ml-4 sm:w-auto sm:max-w-100 sm:flex-1">
-        <SearchBox />
+    <header className="bg-bg/85 sticky top-0 z-20 border-b border-white/8 backdrop-blur-lg">
+      <div className="mx-auto flex h-17 max-w-295 items-center gap-3 px-5 sm:gap-6 sm:px-14">
+        <Link
+          to="/"
+          aria-label="Сеанс, на главную"
+          className="focus-visible:outline-accent rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
+        >
+          <Logo compact />
+        </Link>
+        {/* На телефоне разделы внизу, см. BottomNav */}
+        <nav aria-label="Разделы сайта" className="hidden gap-6 self-stretch md:flex">
+          {sections.map(({ to, label }) => (
+            // NavLink сам ставит aria-current="page" открытому разделу.
+            // Черта под ним ложится на нижнюю границу шапки
+            <NavLink
+              key={to}
+              to={to}
+              className="hover:text-text aria-[current=page]:text-text aria-[current=page]:border-accent focus-visible:outline-accent -mb-px flex items-center border-b-2 border-transparent pt-0.5 text-[15px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-4"
+            >
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="min-w-0 flex-1 md:ml-auto md:max-w-90">
+          <SearchBox />
+        </div>
+        <AccountMenu user={user} />
       </div>
-      <span className="ml-auto hidden min-w-0 truncate text-sm md:block">{user.display_name}</span>
-      <button
-        type="button"
-        onClick={() => void logout()}
-        className="rounded-control text-text focus-visible:outline-accent ml-auto h-11 shrink-0 cursor-pointer px-4 text-sm font-bold ring-1 ring-white/15 transition-shadow ring-inset hover:ring-white/34 focus-visible:outline-2 focus-visible:outline-offset-2 md:ml-0"
-      >
-        Выйти
-      </button>
     </header>
   );
 }

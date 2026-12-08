@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router";
 import { getLibraryCounts } from "../../api/library";
 import type { LibraryCounts } from "../../api/library";
 import type { User } from "../../api/types";
-import { AppHeader } from "../../components/AppHeader";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
 import { LibraryGrid } from "./LibraryGrid";
@@ -33,9 +32,7 @@ export function LibraryPage({ user }: Props) {
   }, [userRef, version]);
 
   return (
-    <div className="mx-auto max-w-295 px-5 sm:px-14">
-      <AppHeader user={user} />
-
+    <>
       <main className="pt-6 pb-16">
         <h1 className="text-text mb-6 font-serif text-4xl">Библиотека</h1>
         <LibraryTabs current={tab} counts={counts} />
@@ -51,6 +48,6 @@ export function LibraryPage({ user }: Props) {
       </main>
 
       <Notice notice={notice} onHide={() => setNotice(null)} />
-    </div>
+    </>
   );
 }

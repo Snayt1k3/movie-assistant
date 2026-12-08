@@ -20,7 +20,10 @@ export function Notice({ notice, onHide }: Props) {
 
   return (
     // Контейнер есть всегда: скринридер читает только изменения внутри уже существующего
-    <div role="status" className="pointer-events-none fixed inset-x-5 bottom-5 flex justify-center">
+    <div
+      role="status"
+      className="pointer-events-none fixed inset-x-5 bottom-20 z-20 flex justify-center md:bottom-5"
+    >
       {notice !== null && (
         <p className="rounded-control bg-raised text-text px-5 py-3 text-sm ring-1 ring-white/15 ring-inset">
           {notice.text}

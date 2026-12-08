@@ -97,53 +97,56 @@ export function SearchBox() {
 
   return (
     <div
-      className="relative w-full"
+      // На телефоне список шире поля: отсчитывается от шапки, а не от этого блока
+      className="w-full sm:relative"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        className="text-subtle pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2"
-        aria-hidden="true"
-      >
-        <circle cx="11" cy="11" r="7" />
-        <path d="m16.5 16.5 4 4" />
-      </svg>
-      <input
-        ref={inputRef}
-        id={SEARCH_INPUT_ID}
-        type="search"
-        role="combobox"
-        aria-label="Поиск фильмов, сериалов и аниме"
-        aria-autocomplete="list"
-        aria-expanded={expanded}
-        aria-controls={listId}
-        aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
-        autoComplete="off"
-        placeholder="Найти фильм или сериал"
-        maxLength={SEARCH_MAX}
-        value={text}
-        onChange={(e) => {
-          setText(e.currentTarget.value);
-          setOpen(true);
-          setActive(-1);
-        }}
-        onFocus={() => setOpen(true)}
-        onKeyDown={handleKeyDown}
-        className="rounded-control bg-surface text-text placeholder:text-subtle focus:ring-accent h-11 w-full pr-4 pl-11 text-base ring-1 ring-white/15 outline-hidden ring-inset focus:ring-2"
-      />
+      <div className="relative">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          className="text-subtle pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m16.5 16.5 4 4" />
+        </svg>
+        <input
+          ref={inputRef}
+          id={SEARCH_INPUT_ID}
+          type="search"
+          role="combobox"
+          aria-label="Поиск фильмов, сериалов и аниме"
+          aria-autocomplete="list"
+          aria-expanded={expanded}
+          aria-controls={listId}
+          aria-activedescendant={expanded && active >= 0 ? `${listId}-${active}` : undefined}
+          autoComplete="off"
+          placeholder="Фильм или сериал"
+          maxLength={SEARCH_MAX}
+          value={text}
+          onChange={(e) => {
+            setText(e.currentTarget.value);
+            setOpen(true);
+            setActive(-1);
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={handleKeyDown}
+          className="rounded-control bg-surface text-text placeholder:text-subtle focus:ring-accent h-11 w-full pr-4 pl-11 text-base ring-1 ring-white/15 outline-hidden ring-inset focus:ring-2"
+        />
+      </div>
 
       {expanded && (
         // preventDefault: клик по списку не забирает фокус из поля, иначе список закроется раньше
         <div
           ref={listRef}
           onMouseDown={(e) => e.preventDefault()}
-          className="rounded-control bg-raised absolute inset-x-0 top-full z-10 mt-2 max-h-[min(30rem,60dvh)] overflow-y-auto shadow-2xl ring-1 shadow-black ring-white/15"
+          className="rounded-control bg-raised absolute inset-x-5 top-full z-10 mt-2 max-h-[min(30rem,60dvh)] overflow-y-auto shadow-2xl ring-1 shadow-black ring-white/15 sm:inset-x-0"
         >
           <div id={listId} role="listbox" aria-label="Результаты поиска">
             {items.map(({ title, entry }, i) => (

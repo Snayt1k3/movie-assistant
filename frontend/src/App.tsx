@@ -1,7 +1,9 @@
 import { Navigate, Route, Routes, useLocation } from "react-router";
+import { AppLayout } from "./components/AppLayout";
 import { Button } from "./components/Button";
 import { AuthPage } from "./features/auth/AuthPage";
 import { useSession } from "./features/auth/session";
+import { HomePage } from "./features/home/HomePage";
 import { LibraryPage } from "./features/library/LibraryPage";
 import { TitlePage } from "./features/title/TitlePage";
 
@@ -19,6 +21,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<AuthPage view="login" />} />
           <Route path="/register" element={<AuthPage view="register" />} />
+          {/* С главной входят без from: сразу в библиотеку, пока главная — заглушка */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route
             path="*"
             element={
@@ -30,8 +34,11 @@ export default function App() {
     case "authed":
       return (
         <Routes>
-          <Route path="/library" element={<LibraryPage user={session.user} />} />
-          <Route path="/title/:titleId" element={<TitlePage user={session.user} />} />
+          <Route element={<AppLayout user={session.user} />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/library" element={<LibraryPage user={session.user} />} />
+            <Route path="/title/:titleId" element={<TitlePage />} />
+          </Route>
           <Route path="*" element={<Navigate to={returnPath(location.state)} replace />} />
         </Routes>
       );

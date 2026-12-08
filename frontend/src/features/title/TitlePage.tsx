@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { addEntry, markNextEpisode } from "../../api/library";
 import { getTitle } from "../../api/titles";
-import type { LibraryItem, TitleFull, User } from "../../api/types";
-import { AppHeader } from "../../components/AppHeader";
+import type { LibraryItem, TitleFull } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
@@ -13,18 +12,11 @@ import { nextEpisodeNotice } from "../library/nextEpisode";
 import { statusLabels } from "../library/tabs";
 import { categoryLabels, episodesLabel } from "./labels";
 
-type PageProps = { user: User };
-
-export function TitlePage({ user }: PageProps) {
+export function TitlePage() {
   const { titleId = "" } = useParams();
 
-  return (
-    <div className="mx-auto max-w-295 px-5 sm:px-14">
-      <AppHeader user={user} />
-      {/* key: у каждого тайтла своё состояние при переходе с одного на другой */}
-      <TitleView key={titleId} titleId={titleId} />
-    </div>
-  );
+  // key: у каждого тайтла своё состояние при переходе с одного на другой
+  return <TitleView key={titleId} titleId={titleId} />;
 }
 
 type State =
@@ -41,12 +33,6 @@ function TitleView({ titleId }: ViewProps) {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState<NoticeValue | null>(null);
   const busy = useRef(false);
-
-  // Роутер не прокручивает страницу сам: из середины библиотеки попали бы в середину тайтла
-  // Скобки нужны: в новых Chrome scrollTo возвращает Promise, а React ждёт функцию очистки
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
