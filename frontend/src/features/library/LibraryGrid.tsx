@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { getLibrary, markNextEpisode } from "../../api/library";
-import type { EntryResult } from "../../api/library";
 import type { LibraryItem } from "../../api/types";
 import { Button } from "../../components/Button";
+import { focusSearch } from "../search/focusSearch";
 import { EntryDialog } from "./EntryDialog";
 import { TitleCard } from "./TitleCard";
-import { emptyTexts, inTab, statusLabels, tabFilter } from "./tabs";
+import { nextEpisodeNotice } from "./nextEpisode";
+import { emptyTexts, inTab, tabFilter } from "./tabs";
 import type { Tab } from "./tabs";
 
 type Ready = {
@@ -110,33 +111,15 @@ export function LibraryGrid({ userRef, tab, onChanged, notify }: Props) {
   }
 
   async function handleNextEpisode(item: LibraryItem) {
-    const { id, title_ru } = item.title;
+    const { id } = item.title;
     if (marking.current.has(id)) return;
     marking.current.add(id);
-    const r: EntryResult = await markNextEpisode(id);
+    const r = await markNextEpisode(id);
     marking.current.delete(id);
 
-    switch (r.kind) {
-      case "ok":
-        applyItem(r.item);
-        notify(
-          r.item.status === item.status
-            ? `«${title_ru}»: отмечено серий — ${r.item.episodes_watched}`
-            : `«${title_ru}» теперь в разделе «${statusLabels[r.item.status]}»`,
-        );
-        return;
-      case "no_episode":
-        notify(`«${title_ru}»: новых серий пока нет`);
-        return;
-      case "error":
-        console.error(r.message);
-        notify(`Не удалось отметить серию «${title_ru}». Попробуйте ещё раз.`);
-        return;
-      default: {
-        const _exhaustive: never = r;
-        return _exhaustive;
-      }
-    }
+    if (r.kind === "ok") applyItem(r.item);
+    if (r.kind === "error") console.error(r.message);
+    notify(nextEpisodeNotice(item, r));
   }
 
   switch (state.kind) {
@@ -165,7 +148,18 @@ export function LibraryGrid({ userRef, tab, onChanged, notify }: Props) {
               onClose={() => setEditing(null)}
             />
           )}
-          {state.items.length === 0 && !state.hasMore && <p>{emptyTexts[tab]}</p>}
+          {state.items.length === 0 && !state.hasMore && (
+            <p>
+              {emptyTexts[tab]}{" "}
+              <button
+                type="button"
+                onClick={focusSearch}
+                className="text-accent hover:text-accent-hover focus-visible:outline-accent cursor-pointer rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                Найти фильм или сериал
+              </button>
+            </p>
+          )}
           <ul className={gridClass}>
             {state.items.map((item) => (
               <li key={item.title.id}>

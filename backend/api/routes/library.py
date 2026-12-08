@@ -1,18 +1,25 @@
-from typing import Annotated
-
 from deps import CurrentUser, LibraryServiceDep
-from exceptions import NoEpisodeError, NotInLibraryError
-from fastapi import APIRouter, HTTPException, Path, status
-from schemas.library import LibraryItemOut, LibraryUpdateIn
+from exceptions import NoEpisodeError, NotInLibraryError, TitleNotFoundError
+from fastapi import APIRouter, HTTPException, status
+from schemas.library import LibraryItemOut, LibraryPutIn, LibraryUpdateIn
+from schemas.title import TitleId
 
 router = APIRouter(prefix="/users/me/library/{title_id}", tags=["library"])
-
-# верхняя граница — bigint в базе
-TitleId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 
 def _not_in_library() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, "Title is not in library")
+
+
+@router.put("")
+async def put_entry(
+    title_id: TitleId, body: LibraryPutIn, user: CurrentUser, library: LibraryServiceDep
+) -> LibraryItemOut:
+    """Добавить тайтл в библиотеку. Если он уже там, меняется только статус."""
+    try:
+        return await library.put(user.id, title_id, body.status)
+    except TitleNotFoundError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Title not found") from e
 
 
 @router.patch("")

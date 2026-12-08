@@ -1,7 +1,7 @@
 import datetime
 from collections.abc import Callable
 
-from exceptions import NoEpisodeError, NotInLibraryError
+from exceptions import NoEpisodeError, NotInLibraryError, TitleNotFoundError
 from schemas.library import LibraryItemOut
 
 from common.interfaces import AbstractUow
@@ -17,6 +17,15 @@ class LibraryService:
 
     def __init__(self, uow: Callable[[], AbstractUow]):
         self.uow = uow
+
+    async def put(self, user_id: int, title_id: int, status: LibraryStatus) -> LibraryItemOut:
+        """Добавить тайтл с этим статусом; у уже добавленного поменять только статус."""
+        async with self.uow() as uow:
+            if await uow.titles.find_one(id=title_id) is None:
+                raise TitleNotFoundError
+            await uow.user_titles.add_ignore_conflict(user_id, title_id)
+            entry, title = await self._lock(uow, user_id, title_id)
+            return await self._save(uow, entry, title, self._status_values(entry, status))
 
     async def update(self, user_id: int, title_id: int, values: dict) -> LibraryItemOut:
         """Поменять статус, оценку или избранное. Отметки серий статус не трогает."""

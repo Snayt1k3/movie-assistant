@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import type { LibraryItem } from "../../api/types";
 import { Poster } from "./Poster";
 import { statusLabels } from "./tabs";
@@ -19,15 +20,23 @@ export function TitleCard({ item, showStatus, onNextEpisode, onEdit }: Props) {
   return (
     <article>
       <div className="rounded-control relative aspect-2/3 overflow-hidden">
-        <Poster path={title.poster_path} title={title.title_ru} />
+        {/* Для клавиатуры и скринридера ссылка одна — на названии */}
+        <Link
+          to={`/title/${title.id}`}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="block size-full"
+        >
+          <Poster path={title.poster_path} title={title.title_ru} />
+        </Link>
         {item.rating !== null && (
-          <span className="bg-accent text-on-accent absolute top-2 left-2 grid h-7 min-w-7 place-items-center rounded-lg px-1.5 text-sm font-bold tabular-nums">
+          <span className="bg-accent text-on-accent pointer-events-none absolute top-2 left-2 grid h-7 min-w-7 place-items-center rounded-lg px-1.5 text-sm font-bold tabular-nums">
             <span className="sr-only">Ваша оценка: </span>
             {item.rating}
           </span>
         )}
         {item.is_favorite && (
-          <span className="bg-bg/80 text-accent absolute top-2 right-2 grid size-7 place-items-center rounded-lg">
+          <span className="bg-bg/80 text-accent pointer-events-none absolute top-2 right-2 grid size-7 place-items-center rounded-lg">
             <svg viewBox="0 0 24 24" fill="currentColor" className="size-4" aria-hidden="true">
               <path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z" />
             </svg>
@@ -47,7 +56,12 @@ export function TitleCard({ item, showStatus, onNextEpisode, onEdit }: Props) {
 
       <div className="mt-3 flex items-start gap-1">
         <h2 className="text-text line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug font-semibold break-words">
-          {title.title_ru}
+          <Link
+            to={`/title/${title.id}`}
+            className="hover:text-accent focus-visible:outline-accent focus-visible:outline-2"
+          >
+            {title.title_ru}
+          </Link>
         </h2>
         {/* отрицательные поля: кнопка 44px не раздвигает строку */}
         <button

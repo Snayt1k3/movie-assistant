@@ -1,4 +1,4 @@
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import exists, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from common.models import Episode, Title, TitleExternalId
@@ -9,6 +9,38 @@ UPSERT_CHUNK = 1000
 
 class TitleRepo(SQLAlchemyRepository[Title]):
     model = Title
+
+    async def search(self, query: str, *, limit: int) -> list[Title]:
+        """
+        Поиск по русскому и оригинальному названию.
+
+        Находит часть названия («прест»), другую форму слова («игры престолов»)
+        и опечатки («sherlok»). Сначала названия, начинающиеся с запроса, затем похожие.
+        """
+        names = (self.model.title_ru, self.model.title_orig)
+        similarity = func.greatest(*(func.word_similarity(query, name) for name in names))
+        starts = or_(*(name.istartswith(query, autoescape=True) for name in names))
+        stmt = (
+            select(self.model)
+            .where(
+                or_(
+                    *(name.icontains(query, autoescape=True) for name in names),
+                    # query <% name: похоже на часть названия, порог pg_trgm 0.6
+                    *(literal(query).op("<%")(name) for name in names),
+                    self.model.search_vector.op("@@")(func.websearch_to_tsquery("russian", query)),
+                )
+            )
+            # у title_orig бывает null, тогда starts тоже может стать null
+            .order_by(
+                func.coalesce(starts, False).desc(),
+                similarity.desc(),
+                self.model.popularity.desc(),
+                self.model.id,
+            )
+            .limit(limit)
+        )
+        res = await self.session.execute(stmt)
+        return list(res.scalars().all())
 
 
 class TitleExternalIdRepo(SQLAlchemyRepository[TitleExternalId]):

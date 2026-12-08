@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
 
 from common.models import Episode, Title, UserEpisode, UserTitle
 from common.models.enums import LibraryStatus
@@ -65,6 +66,14 @@ class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
             stmt = stmt.where(self.model.is_favorite == favorite)
         res = await self.session.execute(stmt)
         return list(res.tuples().all())
+
+    async def add_ignore_conflict(self, user_id: int, title_id: int) -> None:
+        """Добавить тайтл в «запланировано», если его ещё нет в библиотеке."""
+        await self.session.execute(
+            insert(self.model)
+            .values(user_id=user_id, title_id=title_id, status=LibraryStatus.planned)
+            .on_conflict_do_nothing()
+        )
 
     async def find_with_title_for_update(
         self, user_id: int, title_id: int

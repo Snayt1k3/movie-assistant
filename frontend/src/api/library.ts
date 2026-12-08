@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { authedRequest } from "./authed";
-import type { Method, RawResponse } from "./client";
+import { authedRequest, failureMessage, getParsed } from "./authed";
+import type { Method } from "./client";
 import type { ApiResult } from "./result";
 import type { LibraryItem, LibraryPage, LibraryStatus, LibraryUpdate } from "./types";
 
-const TitleShortSchema = z.object({
+export const TitleShortSchema = z.object({
   id: z.number(),
   type: z.enum(["movie", "show"]),
   category: z.enum(["film", "series", "anime"]),
@@ -17,7 +17,7 @@ const TitleShortSchema = z.object({
   episodes_total: z.number().nullable(),
 });
 
-const LibraryItemSchema = z.object({
+export const LibraryItemSchema = z.object({
   title: TitleShortSchema,
   status: z.enum(["planned", "on_hold", "watching", "completed", "dropped"]),
   rating: z.number().nullable(),
@@ -69,21 +69,17 @@ export async function getLibraryCounts(userRef: string): Promise<ApiResult<Libra
   };
 }
 
-async function getParsed<T>(url: string, schema: z.ZodType<T>): Promise<ApiResult<T>> {
-  const r = await authedRequest("GET", url);
-  if (r.kind !== "ok") return { kind: "error", message: failureMessage(r) };
-
-  const parsed = schema.safeParse(r.data);
-  if (!parsed.success) return { kind: "error", message: parsed.error.message };
-  return { kind: "ok", data: parsed.data };
-}
-
 // ─── изменения своей библиотеки ───
 
 export type EntryResult =
   | { kind: "ok"; item: LibraryItem }
   | { kind: "no_episode" } // всё вышедшее просмотрено или снимать нечего
   | { kind: "error"; message: string };
+
+// Уже добавленному тайтлу сервер поменяет только статус.
+export function addEntry(titleId: number, status: LibraryStatus): Promise<EntryResult> {
+  return changeEntry("PUT", `/api/v1/users/me/library/${titleId}`, { status });
+}
 
 export function updateEntry(titleId: number, body: LibraryUpdate): Promise<EntryResult> {
   return changeEntry("PATCH", `/api/v1/users/me/library/${titleId}`, body);
@@ -114,8 +110,4 @@ async function changeEntry(method: Method, url: string, body?: unknown): Promise
   const parsed = LibraryItemSchema.safeParse(r.data);
   if (!parsed.success) return { kind: "error", message: parsed.error.message };
   return { kind: "ok", item: parsed.data };
-}
-
-function failureMessage(r: Exclude<RawResponse, { kind: "ok" }>): string {
-  return r.kind === "network_error" ? r.message : `HTTP ${r.status}`;
 }

@@ -49,6 +49,10 @@ class LibraryItemOut(BaseModel):
         )
 
 
+class LibraryPutIn(BaseModel):
+    status: LibraryStatus = LibraryStatus.planned
+
+
 class LibraryUpdateIn(BaseModel):
     """Частичное обновление записи: меняются только переданные поля."""
 

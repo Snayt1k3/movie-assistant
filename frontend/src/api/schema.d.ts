@@ -201,7 +201,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Put Entry
+         * @description Добавить тайтл в библиотеку. Если он уже там, меняется только статус.
+         */
+        put: operations["put_entry_api_v1_users_me_library__title_id__put"];
         post?: never;
         /** Remove Entry */
         delete: operations["remove_entry_api_v1_users_me_library__title_id__delete"];
@@ -240,6 +244,40 @@ export interface paths {
         post?: never;
         /** Unmark Last Episode */
         delete: operations["unmark_last_episode_api_v1_users_me_library__title_id__episodes_last_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/titles/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_v1_titles_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/titles/{title_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Title Page */
+        get: operations["title_page_api_v1_titles__title_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -292,6 +330,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** LibraryPutIn */
+        LibraryPutIn: {
+            /** @default planned */
+            status: components["schemas"]["LibraryStatus"];
         };
         /**
          * LibraryStatus
@@ -424,6 +467,46 @@ export interface components {
          * @enum {string}
          */
         TitleCategory: "film" | "series" | "anime";
+        /** TitleFull */
+        TitleFull: {
+            /** Id */
+            id: number;
+            type: components["schemas"]["TitleType"];
+            category: components["schemas"]["TitleCategory"];
+            /** Title Ru */
+            title_ru: string;
+            /** Title Orig */
+            title_orig: string | null;
+            /** Slug */
+            slug: string | null;
+            /** Year */
+            year: number | null;
+            status: components["schemas"]["TitleStatus"];
+            /** Poster Path */
+            poster_path: string | null;
+            /** Episodes Total */
+            episodes_total: number | null;
+            /** Overview */
+            overview: string | null;
+            /** Runtime Min */
+            runtime_min: number | null;
+            /** Backdrop Path */
+            backdrop_path: string | null;
+            /** Genres */
+            genres: string[];
+            /** Ext Rating */
+            ext_rating: number | null;
+        };
+        /** TitlePageOut */
+        TitlePageOut: {
+            title: components["schemas"]["TitleFull"];
+            entry: components["schemas"]["LibraryItemOut"] | null;
+        };
+        /** TitleSearchItem */
+        TitleSearchItem: {
+            title: components["schemas"]["TitleShort"];
+            entry: components["schemas"]["LibraryItemOut"] | null;
+        };
         /** TitleShort */
         TitleShort: {
             /** Id */
@@ -964,6 +1047,41 @@ export interface operations {
             };
         };
     };
+    put_entry_api_v1_users_me_library__title_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryPutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     remove_entry_api_v1_users_me_library__title_id__delete: {
         parameters: {
             query?: never;
@@ -1077,6 +1195,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_titles_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleSearchItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    title_page_api_v1_titles__title_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitlePageOut"];
                 };
             };
             /** @description Validation Error */

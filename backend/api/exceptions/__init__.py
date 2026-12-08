@@ -1,5 +1,6 @@
 from exceptions.auth import AuthError, EmailTakenError, InvalidAccessTokenError
 from exceptions.library import NoEpisodeError, NotInLibraryError
+from exceptions.titles import TitleNotFoundError
 from exceptions.users import (
     CannotFollowSelfError,
     ProfileHiddenError,
@@ -15,6 +16,7 @@ __all__ = [
     "NoEpisodeError",
     "NotInLibraryError",
     "ProfileHiddenError",
+    "TitleNotFoundError",
     "UserNotFoundError",
     "UsernameTakenError",
 ]

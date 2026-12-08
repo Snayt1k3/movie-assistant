@@ -1,11 +1,13 @@
-import { Navigate, Route, Routes } from "react-router";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Button } from "./components/Button";
 import { AuthPage } from "./features/auth/AuthPage";
 import { useSession } from "./features/auth/session";
 import { LibraryPage } from "./features/library/LibraryPage";
+import { TitlePage } from "./features/title/TitlePage";
 
 export default function App() {
   const { session, reload } = useSession();
+  const location = useLocation();
 
   switch (session.kind) {
     case "checking":
@@ -17,14 +19,20 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<AuthPage view="login" />} />
           <Route path="/register" element={<AuthPage view="register" />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route
+            path="*"
+            element={
+              <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+            }
+          />
         </Routes>
       );
     case "authed":
       return (
         <Routes>
           <Route path="/library" element={<LibraryPage user={session.user} />} />
-          <Route path="*" element={<Navigate to="/library" replace />} />
+          <Route path="/title/:titleId" element={<TitlePage user={session.user} />} />
+          <Route path="*" element={<Navigate to={returnPath(location.state)} replace />} />
         </Routes>
       );
     default: {
@@ -32,6 +40,14 @@ export default function App() {
       return _exhaustive;
     }
   }
+}
+
+// Куда вести после входа: на страницу, с которой гостя отправили на /login
+function returnPath(state: unknown): string {
+  if (typeof state === "object" && state !== null && "from" in state) {
+    if (typeof state.from === "string") return state.from;
+  }
+  return "/library";
 }
 
 type UnavailableProps = { onRetry: () => void };

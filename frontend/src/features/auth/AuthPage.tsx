@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Logo } from "../../components/Logo";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
@@ -44,11 +44,14 @@ export function AuthPage({ view }: Props) {
 type SwitchProps = { question: string; action: string; to: string };
 
 function Switch({ question, action, to }: SwitchProps) {
+  const location = useLocation(); // state помнит, куда вернуться после входа
+
   return (
     <p className="mt-6 text-center text-sm">
       {question}{" "}
       <Link
         to={to}
+        state={location.state}
         className="text-accent hover:text-accent-hover focus-visible:outline-accent rounded-sm py-1 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
       >
         {action}

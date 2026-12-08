@@ -7,6 +7,11 @@ export type LibraryStatus = S["LibraryStatus"];
 export type LibraryUpdate = S["LibraryUpdateIn"];
 export type LibraryPage = S["Page_LibraryItemOut_"];
 
+export type TitleCategory = S["TitleCategory"];
+export type TitleFull = S["TitleFull"];
+export type TitlePage = S["TitlePageOut"];
+export type TitleSearchItem = S["TitleSearchItem"];
+
 export type User = S["UserOut"];
 export type TokenPair = S["TokenPair"];
 export type RegisterIn = S["RegisterIn"];
