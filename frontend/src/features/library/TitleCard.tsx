@@ -5,9 +5,11 @@ import { statusLabels } from "./tabs";
 type Props = {
   item: LibraryItem;
   showStatus: boolean; // нужен там, где вперемешку разные статусы
+  onNextEpisode: () => void;
+  onEdit: () => void;
 };
 
-export function TitleCard({ item, showStatus }: Props) {
+export function TitleCard({ item, showStatus, onNextEpisode, onEdit }: Props) {
   const { title } = item;
   const total = title.episodes_total;
   // У просмотренного прогресс и так полный, у фильмов серий нет
@@ -43,9 +45,24 @@ export function TitleCard({ item, showStatus }: Props) {
         </div>
       )}
 
-      <h2 className="text-text mt-3 line-clamp-2 text-[15px] leading-snug font-semibold">
-        {title.title_ru}
-      </h2>
+      <div className="mt-3 flex items-start gap-1">
+        <h2 className="text-text line-clamp-2 min-w-0 flex-1 text-[15px] leading-snug font-semibold break-words">
+          {title.title_ru}
+        </h2>
+        {/* отрицательные поля: кнопка 44px не раздвигает строку */}
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Изменить «${title.title_ru}»`}
+          className="hover:text-text focus-visible:outline-accent -my-3 -mr-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full focus-visible:outline-2"
+        >
+          <svg viewBox="0 0 24 24" fill="currentColor" className="size-5" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
+          </svg>
+        </button>
+      </div>
       <p className="text-subtle mt-1 flex flex-wrap justify-between gap-x-3 text-sm tabular-nums">
         {title.year !== null && <span>{title.year}</span>}
         {showProgress && (
@@ -55,6 +72,16 @@ export function TitleCard({ item, showStatus }: Props) {
           </span>
         )}
       </p>
+      {item.status === "watching" && title.type === "show" && (
+        <button
+          type="button"
+          onClick={onNextEpisode}
+          aria-label={`Отметить следующую серию «${title.title_ru}»`}
+          className="bg-raised text-accent hover:bg-accent hover:text-on-accent focus-visible:outline-accent mt-3 h-11 w-full cursor-pointer rounded-xl text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          +1 серия
+        </button>
+      )}
       {showStatus && <p className="text-subtle text-sm">{statusLabels[item.status]}</p>}
     </article>
   );

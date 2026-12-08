@@ -7,7 +7,7 @@ from exceptions import (
     UsernameTakenError,
     UserNotFoundError,
 )
-from schemas.library import LibraryItemOut, LibraryParams, TitleShort
+from schemas.library import LibraryItemOut, LibraryParams
 from schemas.pagination import Page, PageParams
 from schemas.user import ProfileOut, ProfileStats, UserShort
 from sqlalchemy.exc import IntegrityError
@@ -93,20 +93,7 @@ class UserService:
                 offset=params.offset,
             )
 
-        items = [
-            LibraryItemOut(
-                title=TitleShort.model_validate(title),
-                status=entry.status,
-                rating=entry.rating,
-                is_favorite=entry.is_favorite,
-                episodes_watched=entry.episodes_watched,
-                rewatch_count=entry.rewatch_count,
-                started_at=entry.started_at,
-                finished_at=entry.finished_at,
-                updated_at=entry.updated_at,
-            )
-            for entry, title in rows[: params.limit]
-        ]
+        items = [LibraryItemOut.from_entry(entry, title) for entry, title in rows[: params.limit]]
 
         return Page(items=items, has_more=len(rows) > params.limit)
 

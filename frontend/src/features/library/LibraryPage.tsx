@@ -16,6 +16,8 @@ export function LibraryPage({ user }: Props) {
   const [searchParams] = useSearchParams();
   const tab = parseTab(searchParams.get("tab"));
   const [counts, setCounts] = useState<LibraryCounts | null>(null);
+  const [version, setVersion] = useState(0); // растёт с каждым изменением библиотеки
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -27,7 +29,13 @@ export function LibraryPage({ user }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [userRef]);
+  }, [userRef, version]);
+
+  useEffect(() => {
+    if (notice === null) return;
+    const timer = setTimeout(() => setNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   return (
     <div className="mx-auto max-w-295 px-5 sm:px-14">
@@ -47,9 +55,27 @@ export function LibraryPage({ user }: Props) {
         <h1 className="text-text mb-6 font-serif text-4xl">Библиотека</h1>
         <LibraryTabs current={tab} counts={counts} />
         <div className="mt-8">
-          <LibraryGrid key={tab} userRef={userRef} tab={tab} />
+          <LibraryGrid
+            key={tab}
+            userRef={userRef}
+            tab={tab}
+            onChanged={() => setVersion((n) => n + 1)}
+            notify={(text) => setNotice({ text })}
+          />
         </div>
       </main>
+
+      {/* Контейнер есть всегда: скринридер читает только изменения внутри уже существующего */}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-5 bottom-5 flex justify-center"
+      >
+        {notice !== null && (
+          <p className="rounded-control bg-raised text-text px-5 py-3 text-sm ring-1 ring-white/15 ring-inset">
+            {notice.text}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

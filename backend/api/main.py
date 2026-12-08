@@ -1,6 +1,6 @@
 from exceptions.handlers import register_exception_handlers
 from fastapi import APIRouter, FastAPI
-from routes import auth, users
+from routes import auth, library, users
 
 app = FastAPI(title="Seans API")
 register_exception_handlers(app)
@@ -8,6 +8,7 @@ register_exception_handlers(app)
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(auth.router)
 api_v1.include_router(users.router)
+api_v1.include_router(library.router)
 app.include_router(api_v1)
 
 

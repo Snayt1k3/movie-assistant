@@ -1,5 +1,5 @@
 import type { LibraryCounts, LibraryFilter } from "../../api/library";
-import type { LibraryStatus } from "../../api/types";
+import type { LibraryItem, LibraryStatus } from "../../api/types";
 
 export const statusLabels: Record<LibraryStatus, string> = {
   watching: "Смотрю",
@@ -18,15 +18,9 @@ export const tabLabels: Record<Tab, string> = {
 };
 
 // Порядок на странице
-export const tabs: Tab[] = [
-  "watching",
-  "planned",
-  "completed",
-  "on_hold",
-  "dropped",
-  "favorite",
-  "all",
-];
+export const statuses: LibraryStatus[] = ["watching", "planned", "completed", "on_hold", "dropped"];
+
+export const tabs: Tab[] = [...statuses, "favorite", "all"];
 
 export const emptyTexts: Record<Tab, string> = {
   watching: "Сейчас вы ничего не смотрите.",
@@ -47,6 +41,12 @@ export function tabFilter(tab: Tab): LibraryFilter {
   if (tab === "all") return {};
   if (tab === "favorite") return { favorite: true };
   return { status: tab };
+}
+
+export function inTab(item: LibraryItem, tab: Tab): boolean {
+  if (tab === "all") return true;
+  if (tab === "favorite") return item.is_favorite;
+  return item.status === tab;
 }
 
 export function tabCount(tab: Tab, counts: LibraryCounts): number {

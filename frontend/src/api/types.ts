@@ -4,6 +4,7 @@ type S = components["schemas"];
 
 export type LibraryItem = S["LibraryItemOut"];
 export type LibraryStatus = S["LibraryStatus"];
+export type LibraryUpdate = S["LibraryUpdateIn"];
 export type LibraryPage = S["Page_LibraryItemOut_"];
 
 export type User = S["UserOut"];

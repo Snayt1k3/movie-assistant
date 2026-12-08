@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from common.models import Episode, Title, TitleExternalId
@@ -39,6 +39,28 @@ class TitleExternalIdRepo(SQLAlchemyRepository[TitleExternalId]):
 
 class EpisodeRepo(SQLAlchemyRepository[Episode]):
     model = Episode
+
+    async def next_aired(
+        self, title_id: int, after_rank: int, *, include_undated: bool
+    ) -> Episode | None:
+        """Первая вышедшая серия после after_rank."""
+        aired = self.model.air_date <= func.now()
+        if include_undated:
+            aired = or_(aired, self.model.air_date.is_(None))
+        stmt = (
+            select(self.model)
+            .where(self.model.title_id == title_id, self.model.rank > after_rank, aired)
+            .order_by(self.model.rank)
+            .limit(1)
+        )
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
+
+    async def exists_after(self, title_id: int, rank: int) -> bool:
+        """Есть ли серии после rank, включая ещё не вышедшие."""
+        stmt = select(exists().where(self.model.title_id == title_id, self.model.rank > rank))
+        res = await self.session.execute(stmt)
+        return res.scalar_one()
 
     async def upsert_many(self, objs: list[dict]) -> None:
         """Создать серии или обновить существующие по (title_id, season, number)."""
