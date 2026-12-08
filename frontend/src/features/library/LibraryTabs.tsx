@@ -1,0 +1,43 @@
+import { useEffect, useRef } from "react";
+import { Link } from "react-router";
+import type { LibraryCounts } from "../../api/library";
+import { tabCount, tabLabels, tabs } from "./tabs";
+import type { Tab } from "./tabs";
+
+type Props = {
+  current: Tab;
+  counts: LibraryCounts | null; // null — ещё не загрузились или недоступны; вкладки работают и без них
+};
+
+export function LibraryTabs({ current, counts }: Props) {
+  const navRef = useRef<HTMLElement>(null);
+
+  // На телефоне выбранная вкладка может быть за краем. Счётчики меняют ширину ряда — тогда ещё раз.
+  useEffect(() => {
+    const active = navRef.current?.querySelector("[aria-current]");
+    active?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [current, counts]);
+
+  return (
+    // На узком экране ряд прокручивается вбок, отрицательные поля дают ему дойти до края
+    <nav
+      ref={navRef}
+      aria-label="Разделы библиотеки"
+      className="-mx-5 flex [scrollbar-width:none] gap-2 overflow-x-auto px-5 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
+    >
+      {tabs.map((tab) => (
+        <Link
+          key={tab}
+          to={`/library?tab=${tab}`}
+          aria-current={tab === current ? "page" : undefined}
+          className="bg-surface hover:text-text focus-visible:outline-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          {tabLabels[tab]}
+          {counts !== null && (
+            <span className="font-medium tabular-nums opacity-70">{tabCount(tab, counts)}</span>
+          )}
+        </Link>
+      ))}
+    </nav>
+  );
+}

@@ -1,11 +1,34 @@
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { logout } from "../../api/auth";
+import { getLibraryCounts } from "../../api/library";
+import type { LibraryCounts } from "../../api/library";
 import type { User } from "../../api/types";
 import { Logo } from "../../components/Logo";
-import { LibraryList } from "./LibraryList";
+import { LibraryGrid } from "./LibraryGrid";
+import { LibraryTabs } from "./LibraryTabs";
+import { parseTab } from "./tabs";
 
 type Props = { user: User };
 
 export function LibraryPage({ user }: Props) {
+  const userRef = String(user.id);
+  const [searchParams] = useSearchParams();
+  const tab = parseTab(searchParams.get("tab"));
+  const [counts, setCounts] = useState<LibraryCounts | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getLibraryCounts(userRef).then((r) => {
+      if (cancelled) return;
+      if (r.kind === "ok") setCounts(r.data);
+      else console.error(r.message); // без счётчиков страница остаётся рабочей
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userRef]);
+
   return (
     <div className="mx-auto max-w-295 px-5 sm:px-14">
       <header className="flex h-21 items-center gap-5">
@@ -22,7 +45,10 @@ export function LibraryPage({ user }: Props) {
 
       <main className="pt-6 pb-16">
         <h1 className="text-text mb-6 font-serif text-4xl">Библиотека</h1>
-        <LibraryList userRef={String(user.id)} />
+        <LibraryTabs current={tab} counts={counts} />
+        <div className="mt-8">
+          <LibraryGrid key={tab} userRef={userRef} tab={tab} />
+        </div>
       </main>
     </div>
   );

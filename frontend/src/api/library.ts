@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { authedRequest } from "./authed";
 import type { ApiResult } from "./result";
-import type { LibraryPage } from "./types";
+import type { LibraryPage, LibraryStatus } from "./types";
 
 const TitleShortSchema = z.object({
   id: z.number(),
@@ -33,18 +33,47 @@ export const LibraryPageSchema = z.object({
   has_more: z.boolean(),
 }) satisfies z.ZodType<LibraryPage>;
 
-export async function getLibrary(userRef: string, offset = 0): Promise<ApiResult<LibraryPage>> {
-  const r = await authedRequest(
-    "GET",
-    `/api/v1/users/${userRef}/library?limit=20&offset=${offset}`,
-  );
+export type LibraryFilter = { status?: LibraryStatus; favorite?: boolean };
+
+// Делится на 2, 3, 4 и 6 колонок: полная страница заканчивается ровным рядом.
+const PAGE_SIZE = 24;
+
+export async function getLibrary(
+  userRef: string,
+  filter: LibraryFilter,
+  offset: number,
+): Promise<ApiResult<LibraryPage>> {
+  const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+  if (filter.status !== undefined) query.set("status", filter.status);
+  if (filter.favorite !== undefined) query.set("favorite", String(filter.favorite));
+
+  return getParsed(`/api/v1/users/${userRef}/library?${query}`, LibraryPageSchema);
+}
+
+export type LibraryCounts = { byStatus: Record<string, number>; favorites: number };
+
+// Из профиля берём только счётчики. Статусов без тайтлов в byStatus может не быть.
+const ProfileCountsSchema = z.object({
+  stats: z.object({ library: z.record(z.string(), z.number()), favorites: z.number() }).nullable(),
+});
+
+// null — профиль скрыт от зрителя
+export async function getLibraryCounts(userRef: string): Promise<ApiResult<LibraryCounts | null>> {
+  const r = await getParsed(`/api/v1/users/${userRef}`, ProfileCountsSchema);
+  if (r.kind === "error") return r;
+  const { stats } = r.data;
+  return {
+    kind: "ok",
+    data: stats === null ? null : { byStatus: stats.library, favorites: stats.favorites },
+  };
+}
+
+async function getParsed<T>(url: string, schema: z.ZodType<T>): Promise<ApiResult<T>> {
+  const r = await authedRequest("GET", url);
   if (r.kind === "network_error") return { kind: "error", message: r.message };
   if (r.kind === "http_error") return { kind: "error", message: `HTTP ${r.status}` };
 
-  const parsed = LibraryPageSchema.safeParse(r.data);
-
-  if (parsed.success) {
-    return { kind: "ok", data: parsed.data };
-  }
-  return { kind: "error", message: JSON.stringify(parsed.error.issues) };
+  const parsed = schema.safeParse(r.data);
+  if (!parsed.success) return { kind: "error", message: parsed.error.message };
+  return { kind: "ok", data: parsed.data };
 }
