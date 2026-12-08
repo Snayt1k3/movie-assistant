@@ -1,4 +1,5 @@
 import datetime
+import uuid
 from collections.abc import Callable
 
 from config import Settings
@@ -9,7 +10,7 @@ from utils import security
 from utils.telegram import verify_login_widget
 
 from common.interfaces import AbstractUow
-from common.models import User
+from common.models import RefreshToken, User
 
 
 class AuthService:
@@ -69,7 +70,8 @@ class AuthService:
         Обменять refresh-токен на новую пару, старый отзывается.
 
         Повторное предъявление отозванного токена значит, что его украли: тогда отзываем
-        все сессии пользователя, и вору, и владельцу придётся войти заново.
+        сессию этого устройства, и вору, и владельцу придётся войти заново. Другие
+        устройства не трогаем.
         """
         token_hash = security.hash_refresh_token(refresh_token)
         now = datetime.datetime.now(datetime.UTC)
@@ -81,7 +83,7 @@ class AuthService:
             if not claimed:
                 stored = await uow.refresh_tokens.find_one(token_hash=token_hash)
                 if stored is not None:
-                    await self._revoke_all(uow, stored.user_id, now)
+                    await self._revoke_session(uow, stored, now)
                     await uow.commit()
                 raise AuthError
 
@@ -89,7 +91,7 @@ class AuthService:
             user: User | None = await uow.users.find_one(id=token.user_id)
             if token.expires_at <= now or user is None or user.deleted_at:
                 raise AuthError
-            return await self._issue_tokens(uow, user.id, user_agent)
+            return await self._issue_tokens(uow, user.id, user_agent, token.session_id)
 
     async def logout(self, refresh_token: str) -> None:
         async with self.uow() as uow:
@@ -113,11 +115,17 @@ class AuthService:
         return user
 
     async def _issue_tokens(
-        self, uow: AbstractUow, user_id: int, user_agent: str | None
+        self,
+        uow: AbstractUow,
+        user_id: int,
+        user_agent: str | None,
+        session_id: uuid.UUID | None = None,
     ) -> TokenPair:
+        """Выдать пару токенов; без session_id начинается новая сессия."""
         refresh_token = security.new_refresh_token()
         await uow.refresh_tokens.add_one(
             user_id=user_id,
+            session_id=session_id or uuid.uuid4(),
             token_hash=security.hash_refresh_token(refresh_token),
             user_agent=user_agent,
             expires_at=datetime.datetime.now(datetime.UTC) + self.settings.refresh_token_ttl,
@@ -134,7 +142,11 @@ class AuthService:
             expires_in=int(self.settings.access_token_ttl.total_seconds()),
         )
 
-    async def _revoke_all(self, uow: AbstractUow, user_id: int, now: datetime.datetime) -> None:
+    async def _revoke_session(
+        self, uow: AbstractUow, token: RefreshToken, now: datetime.datetime
+    ) -> None:
+        # user_id — ради индекса по живым токенам пользователя
         await uow.refresh_tokens.update_many(
-            {"user_id": user_id, "revoked_at": None}, revoked_at=now
+            {"user_id": token.user_id, "session_id": token.session_id, "revoked_at": None},
+            revoked_at=now,
         )

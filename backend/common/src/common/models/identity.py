@@ -1,4 +1,5 @@
 import datetime
+import uuid
 
 from sqlalchemy import BigInteger, ForeignKey, Index, LargeBinary, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import CITEXT, JSONB
@@ -38,6 +39,8 @@ class RefreshToken(IdMixin, CreatedAtMixin, Base):
     )
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # один вход на одном устройстве: при обмене новый токен остаётся в той же сессии
+    session_id: Mapped[uuid.UUID] = mapped_column(server_default=text("gen_random_uuid()"))
     token_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
     user_agent: Mapped[str | None] = mapped_column(Text)
     expires_at: Mapped[datetime.datetime]

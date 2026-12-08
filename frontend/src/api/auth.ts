@@ -54,7 +54,7 @@ async function doRefresh(): Promise<RefreshResult> {
 }
 
 // Вкладки обновляют токен по очереди: два refresh одним токеном бэкенд примет за кражу
-// и отзовёт все сессии. doRefresh читает токен уже внутри блокировки, то есть свежий.
+// и отзовёт сессию этого браузера. doRefresh читает токен уже внутри блокировки, то есть свежий.
 // navigator.locks нет вне https/localhost — там остаётся защита только внутри вкладки.
 function lockedRefresh(): Promise<RefreshResult> {
   if (!("locks" in navigator)) return doRefresh();
