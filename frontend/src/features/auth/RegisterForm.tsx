@@ -3,6 +3,8 @@ import type { ChangeEvent, SubmitEvent } from "react";
 import { register } from "../../api/auth";
 import type { FieldErrors } from "../../api/auth";
 import type { RegisterIn } from "../../api/types";
+import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
 import { fieldErrorLabel, fieldLabels } from "./labels";
 import { RegisterSchema, toFieldErrors } from "./schema";
 
@@ -10,12 +12,13 @@ type Status =
   | { kind: "idle" }
   | { kind: "submitting" }
   | { kind: "invalid"; fields: FieldErrors }
-  | { kind: "failed"; message: string }
-  | { kind: "done" };
+  | { kind: "failed" };
+
+type Props = { onSuccess: () => void };
 
 const empty: RegisterIn = { email: "", password: "", display_name: "" };
 
-export function RegisterForm() {
+export function RegisterForm({ onSuccess }: Props) {
   const [values, setValues] = useState<RegisterIn>(empty);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
@@ -33,17 +36,18 @@ export function RegisterForm() {
     }
 
     setStatus({ kind: "submitting" });
-    const r = await register(parsed.data); // values или parsed.data — что отправлять?
+    const r = await register(parsed.data);
 
     switch (r.kind) {
       case "ok":
-        setStatus({ kind: "done" });
+        onSuccess();
         return;
       case "invalid":
         setStatus({ kind: "invalid", fields: r.fields });
         return;
       case "unavailable":
-        setStatus({ kind: "failed", message: r.message });
+        console.error(r.message); // подробности — для разработчика, не для пользователя
+        setStatus({ kind: "failed" });
         return;
       default: {
         const _exhaustive: never = r;
@@ -52,62 +56,49 @@ export function RegisterForm() {
     }
   }
 
-  if (status.kind === "done") return <p>Готово, вы вошли.</p>;
-
   // ошибки полей есть только в статусе "invalid"; в остальных — пустой объект
   const errors: FieldErrors = status.kind === "invalid" ? status.fields : {};
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <div>
-        <label>
-          {fieldLabels.email}
-          <input
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={values.email}
-            onChange={handleChange}
-          />
-        </label>
-        {errors.email !== undefined && <p>{fieldErrorLabel("email", errors.email)}</p>}
-      </div>
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <Field
+        label={fieldLabels.email}
+        name="email"
+        type="email"
+        autoComplete="email"
+        value={values.email}
+        onChange={handleChange}
+        error={fieldErrorLabel("email", errors.email)}
+      />
+      <Field
+        label={fieldLabels.display_name}
+        name="display_name"
+        type="text"
+        autoComplete="nickname"
+        value={values.display_name}
+        onChange={handleChange}
+        error={fieldErrorLabel("display_name", errors.display_name)}
+      />
+      <Field
+        label={fieldLabels.password}
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        value={values.password}
+        onChange={handleChange}
+        hint="Минимум 8 символов"
+        error={fieldErrorLabel("password", errors.password)}
+      />
 
-      <div>
-        <label>
-          {fieldLabels.display_name}
-          <input
-            name="display_name"
-            type="text"
-            autoComplete="nickname"
-            value={values.display_name}
-            onChange={handleChange}
-          />
-        </label>
-        {errors.display_name !== undefined && (
-          <p>{fieldErrorLabel("display_name", errors.display_name)}</p>
-        )}
-      </div>
+      {status.kind === "failed" && (
+        <p role="alert" className="text-danger text-sm">
+          Не удалось зарегистрироваться: сервер не отвечает. Попробуйте ещё раз через минуту.
+        </p>
+      )}
 
-      <div>
-        <label>
-          {fieldLabels.password}
-          <input
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            value={values.password}
-            onChange={handleChange}
-          />
-        </label>
-        {errors.password !== undefined && <p>{fieldErrorLabel("password", errors.password)}</p>}
-      </div>
-
-      {status.kind === "failed" && <p>Не удалось зарегистрироваться: {status.message}</p>}
-
-      <button type="submit" disabled={status.kind === "submitting"}>
-        Зарегистрироваться
-      </button>
+      <Button type="submit" disabled={status.kind === "submitting"}>
+        {status.kind === "submitting" ? "Регистрируем…" : "Зарегистрироваться"}
+      </Button>
     </form>
   );
 }

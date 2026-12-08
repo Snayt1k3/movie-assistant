@@ -7,7 +7,12 @@ export const fieldLabels: Record<RegisterField, string> = {
 };
 
 // code — то, что лежит в FieldErrors: "missing", "string_too_short", "value_error", "email_taken"
-export function fieldErrorLabel(field: RegisterField, code: string): string {
+// undefined (ошибки нет) → undefined, чтобы результат можно было сразу отдать в <Field error>
+export function fieldErrorLabel(
+  field: RegisterField,
+  code: string | undefined,
+): string | undefined {
+  if (code === undefined) return undefined;
   if (code === "email_taken") return "Этот email уже зарегистрирован";
   if (code === "missing") return "Обязательное поле";
   if (code === "value_error" && field === "email") return "Некорректный email";
