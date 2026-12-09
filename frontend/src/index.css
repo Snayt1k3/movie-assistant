@@ -6,6 +6,7 @@
   --color-surface: #131217; /* карточка */
   --color-raised: #1c1b21; /* поле ввода */
   --color-sunken: #17161c; /* заглушка постера, тёмная кнопка «Вы подписаны» */
+  --color-tag: #1f1e25; /* тег «Подписан на вас», круг замка */
   --color-accent: #e9b15a;
   --color-accent-hover: #f3c87f;
   --color-on-accent: #17120a; /* текст на акцентной кнопке */
@@ -30,6 +31,24 @@
   --radius-control: 14px; /* кнопка и поле → rounded-control */
   --radius-card: 22px; /* → rounded-card */
   --radius-thumb: 10px; /* постер в узкой карточке */
+  --radius-tile: 18px; /* плитка статистики на телефоне */
+}
+
+/* Засветка на аватаре без картинки: яркий центр пятна (-fg) и его тёмный край.
+   static — переменные попадают в CSS всегда: их берут через var() в style, а не классами */
+@theme static {
+  --color-avatar-1: #3a2c17;
+  --color-avatar-1-fg: #e9b15a;
+  --color-avatar-2: #1e3532;
+  --color-avatar-2-fg: #8fd3c4;
+  --color-avatar-3: #2d2340;
+  --color-avatar-3-fg: #c3a9ea;
+  --color-avatar-4: #232b45;
+  --color-avatar-4-fg: #9aa8e8;
+  --color-avatar-5: #3a2226;
+  --color-avatar-5-fg: #e59a8a;
+  --color-avatar-6: #2a3320;
+  --color-avatar-6-fg: #b5cf8a;
 }
 
 /* тёмные автозаполнение и скроллбар */
@@ -39,4 +58,7 @@ html {
 
 body {
   @apply bg-bg text-muted font-sans antialiased;
+  /* Слои «на всю ширину» (w-screen) шире страницы на полосу прокрутки. clip, а не hidden:
+     hidden делает body прокручиваемым контейнером и ломает sticky у шапки */
+  overflow-x: clip;
 }

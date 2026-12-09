@@ -5,6 +5,7 @@ import { AuthPage } from "./features/auth/AuthPage";
 import { useSession } from "./features/auth/session";
 import { HomePage } from "./features/home/HomePage";
 import { LibraryPage } from "./features/library/LibraryPage";
+import { ProfilePage } from "./features/profile/ProfilePage";
 import { TitlePage } from "./features/title/TitlePage";
 
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/library" element={<LibraryPage user={session.user} />} />
             <Route path="/title/:titleId" element={<TitlePage />} />
+            <Route path="/u/:ref" element={<ProfilePage />} />
           </Route>
           <Route path="*" element={<Navigate to={returnPath(location.state)} replace />} />
         </Routes>

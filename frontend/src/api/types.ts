@@ -13,6 +13,9 @@ export type TitlePage = S["TitlePageOut"];
 export type TitleSearchItem = S["TitleSearchItem"];
 
 export type User = S["UserOut"];
+export type UserShort = S["UserShort"];
+export type Profile = S["ProfileOut"];
+export type ProfileStats = S["ProfileStats"];
 export type TokenPair = S["TokenPair"];
 export type RegisterIn = S["RegisterIn"];
 export type LoginIn = S["LoginIn"];

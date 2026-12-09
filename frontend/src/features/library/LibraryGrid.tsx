@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { getLibrary, markNextEpisode } from "../../api/library";
 import type { LibraryItem } from "../../api/types";
 import { Button } from "../../components/Button";
-import { focusSearch } from "../search/focusSearch";
 import { TitleCard } from "../title/TitleCard";
 import { EntryDialog } from "./EntryDialog";
 import { nextEpisodeNotice } from "./nextEpisode";
-import { emptyTexts, inTab, tabFilter } from "./tabs";
+import { inTab, tabFilter } from "./tabs";
 import type { Tab } from "./tabs";
 
 type Ready = {
@@ -25,12 +25,14 @@ const gridClass =
 type Props = {
   userRef: string;
   tab: Tab;
+  editable: boolean; // своя библиотека: +1 серия и правка записи
+  empty: ReactNode; // что показать, если во вкладке ничего нет
   onChanged: () => void; // библиотека изменилась: пора обновить счётчики
   notify: (text: string) => void;
 };
 
 // Рендерить с key={tab}: у каждой вкладки своё состояние, ответы разных вкладок не смешиваются.
-export function LibraryGrid({ userRef, tab, onChanged, notify }: Props) {
+export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState<LibraryItem | null>(null);
@@ -149,26 +151,15 @@ export function LibraryGrid({ userRef, tab, onChanged, notify }: Props) {
               onClose={() => setEditing(null)}
             />
           )}
-          {state.items.length === 0 && !state.hasMore && (
-            <p>
-              {emptyTexts[tab]}{" "}
-              <button
-                type="button"
-                onClick={focusSearch}
-                className="text-accent hover:text-accent-hover focus-visible:outline-accent cursor-pointer rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                Найти фильм или сериал
-              </button>
-            </p>
-          )}
+          {state.items.length === 0 && !state.hasMore && empty}
           <ul className={gridClass}>
             {state.items.map((item) => (
               <li key={item.title.id}>
                 <TitleCard
                   item={item}
                   showStatus={tab === "all" || tab === "favorite"}
-                  onNextEpisode={() => void handleNextEpisode(item)}
-                  onEdit={() => setEditing(item)}
+                  onNextEpisode={editable ? () => void handleNextEpisode(item) : undefined}
+                  onEdit={editable ? () => setEditing(item) : undefined}
                 />
               </li>
             ))}

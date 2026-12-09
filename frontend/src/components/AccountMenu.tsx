@@ -1,7 +1,13 @@
+import { Link } from "react-router";
 import { logout } from "../api/auth";
 import type { User } from "../api/types";
+import { profilePath } from "../features/profile/paths";
+import { Avatar } from "./Avatar";
 
 type Props = { user: User };
+
+const itemClass =
+  "text-text focus-visible:outline-accent flex h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-[15px] font-semibold hover:bg-white/7 focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 // Нативный popover: браузер сам закрывает его по Esc и клику снаружи
 export function AccountMenu({ user }: Props) {
@@ -11,10 +17,9 @@ export function AccountMenu({ user }: Props) {
         type="button"
         popoverTarget="account-menu"
         aria-label={`Аккаунт: ${user.display_name}`}
-        className="bg-raised text-text focus-visible:outline-accent flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full font-bold ring-1 ring-white/15 ring-inset hover:ring-white/34 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="focus-visible:outline-accent shrink-0 cursor-pointer rounded-full ring-white/15 hover:ring-2 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
-        {/* Array.from, а не [0]: эмодзи в начале имени не разрежется пополам */}
-        {Array.from(user.display_name)[0]?.toLocaleUpperCase("ru")}
+        <Avatar user={user} size="menu" />
       </button>
       {/* popover рисуется поверх страницы и не знает про кнопку. Отступ справа повторяет
           поля общей колонки: 534px = половина её ширины (590) минус поле (56) */}
@@ -27,11 +32,15 @@ export function AccountMenu({ user }: Props) {
           <p className="text-text truncate font-semibold">{user.display_name}</p>
           {user.email !== null && <p className="truncate text-sm">{user.email}</p>}
         </div>
-        <button
-          type="button"
-          onClick={() => void logout()}
-          className="text-text focus-visible:outline-accent h-11 w-full cursor-pointer rounded-lg px-3 text-left text-[15px] font-semibold hover:bg-white/7 focus-visible:outline-2 focus-visible:-outline-offset-2"
+        <Link
+          to={profilePath(user)}
+          // popover сам не закрывается при переходе внутри страницы
+          onClick={() => document.getElementById("account-menu")?.hidePopover()}
+          className={itemClass}
         >
+          Мой профиль
+        </Link>
+        <button type="button" onClick={() => void logout()} className={itemClass}>
           Выйти
         </button>
       </div>

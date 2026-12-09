@@ -7,7 +7,8 @@ import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
 import { LibraryGrid } from "./LibraryGrid";
 import { LibraryTabs } from "./LibraryTabs";
-import { parseTab } from "./tabs";
+import { focusSearch } from "../search/focusSearch";
+import { emptyTexts, parseTab, tabs } from "./tabs";
 
 type Props = { user: User };
 
@@ -35,12 +36,25 @@ export function LibraryPage({ user }: Props) {
     <>
       <main className="pt-6 pb-16">
         <h1 className="text-text mb-6 font-serif text-4xl">Библиотека</h1>
-        <LibraryTabs current={tab} counts={counts} />
+        <LibraryTabs items={tabs} current={tab} counts={counts} to={(t) => `/library?tab=${t}`} />
         <div className="mt-8">
           <LibraryGrid
             key={tab}
             userRef={userRef}
             tab={tab}
+            editable
+            empty={
+              <p>
+                {emptyTexts[tab]}{" "}
+                <button
+                  type="button"
+                  onClick={focusSearch}
+                  className="text-accent hover:text-accent-hover focus-visible:outline-accent cursor-pointer rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  Найти фильм или сериал
+                </button>
+              </p>
+            }
             onChanged={() => setVersion((n) => n + 1)}
             notify={(text) => setNotice({ text })}
           />
