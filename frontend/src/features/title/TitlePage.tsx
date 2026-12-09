@@ -7,10 +7,9 @@ import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
 import { EntryDialog } from "../library/EntryDialog";
-import { Poster } from "../library/Poster";
+import { Poster } from "./Poster";
 import { nextEpisodeNotice } from "../library/nextEpisode";
-import { statusLabels } from "../library/tabs";
-import { categoryLabels, episodesLabel } from "./labels";
+import { categoryLabels, episodesLabel, statusLabels } from "./labels";
 
 export function TitlePage() {
   const { titleId = "" } = useParams();

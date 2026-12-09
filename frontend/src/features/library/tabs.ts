@@ -1,13 +1,6 @@
 import type { LibraryCounts, LibraryFilter } from "../../api/library";
 import type { LibraryItem, LibraryStatus } from "../../api/types";
-
-export const statusLabels: Record<LibraryStatus, string> = {
-  watching: "Смотрю",
-  planned: "Запланировано",
-  completed: "Просмотрено",
-  on_hold: "Отложено",
-  dropped: "Брошено",
-};
+import { statusLabels } from "../title/labels";
 
 export type Tab = LibraryStatus | "favorite" | "all";
 
@@ -35,6 +28,10 @@ export const emptyTexts: Record<Tab, string> = {
 // Вкладка хранится в адресе: /library?tab=planned. Нет параметра или он незнакомый → «Смотрю».
 export function parseTab(value: string | null): Tab {
   return tabs.find((tab) => tab === value) ?? "watching";
+}
+
+export function isStatusTab(tab: Tab): tab is LibraryStatus {
+  return tab !== "all" && tab !== "favorite";
 }
 
 export function tabFilter(tab: Tab): LibraryFilter {

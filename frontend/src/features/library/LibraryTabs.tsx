@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import type { LibraryCounts } from "../../api/library";
-import { tabCount, tabLabels, tabs } from "./tabs";
+import { statusDotClasses } from "../title/labels";
+import { isStatusTab, tabCount, tabLabels, tabs } from "./tabs";
 import type { Tab } from "./tabs";
 
 type Props = {
@@ -30,8 +31,12 @@ export function LibraryTabs({ current, counts }: Props) {
           key={tab}
           to={`/library?tab=${tab}`}
           aria-current={tab === current ? "page" : undefined}
-          className="bg-surface hover:text-text focus-visible:outline-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="bg-surface hover:text-text focus-visible:outline-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-bold ring-1 ring-white/8 transition-shadow ring-inset hover:ring-white/24 focus-visible:outline-2 focus-visible:outline-offset-2 aria-[current=page]:ring-0"
         >
+          {/* На выбранной (янтарной) вкладке точка не нужна: жёлтая на жёлтом не видна */}
+          {isStatusTab(tab) && tab !== current && (
+            <span className={`size-2 rounded-full ${statusDotClasses[tab]}`} aria-hidden="true" />
+          )}
           {tabLabels[tab]}
           {counts !== null && (
             <span className="font-medium tabular-nums opacity-70">{tabCount(tab, counts)}</span>

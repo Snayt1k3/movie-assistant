@@ -3,8 +3,8 @@ import { getLibrary, markNextEpisode } from "../../api/library";
 import type { LibraryItem } from "../../api/types";
 import { Button } from "../../components/Button";
 import { focusSearch } from "../search/focusSearch";
+import { TitleCard } from "../title/TitleCard";
 import { EntryDialog } from "./EntryDialog";
-import { TitleCard } from "./TitleCard";
 import { nextEpisodeNotice } from "./nextEpisode";
 import { emptyTexts, inTab, tabFilter } from "./tabs";
 import type { Tab } from "./tabs";
@@ -18,8 +18,9 @@ type Ready = {
 
 type State = { kind: "loading" } | { kind: "error" } | Ready;
 
+// Как в макете профиля: 3 колонки на телефоне, 6 на десктопе
 const gridClass =
-  "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 md:grid-cols-4 lg:grid-cols-6";
+  "grid grid-cols-3 gap-x-2.5 gap-y-5 sm:gap-x-5 sm:gap-y-8 md:grid-cols-4 lg:grid-cols-6 lg:gap-x-6 lg:gap-y-9";
 
 type Props = {
   userRef: string;

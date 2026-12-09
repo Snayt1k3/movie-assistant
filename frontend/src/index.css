@@ -5,6 +5,7 @@
   --color-bg: #0a0a0c;
   --color-surface: #131217; /* карточка */
   --color-raised: #1c1b21; /* поле ввода */
+  --color-sunken: #17161c; /* заглушка постера, тёмная кнопка «Вы подписаны» */
   --color-accent: #e9b15a;
   --color-accent-hover: #f3c87f;
   --color-on-accent: #17120a; /* текст на акцентной кнопке */
@@ -13,12 +14,22 @@
   --color-subtle: #8c8798; /* подписи полей */
   --color-faint: #6e6a78;
   --color-danger: #e5736a; /* в макете нет — тёплый красный, контраст ~6:1 на surface */
+  --color-success: #7bc49a;
+  --color-line: #26242c; /* разделители, пустая часть полосы прогресса */
+
+  /* Статусы библиотеки: точки на чипах, статусная полоса профиля */
+  --color-status-watching: #e9b15a;
+  --color-status-planned: #8b93d6;
+  --color-status-completed: #7bc49a;
+  --color-status-on-hold: #5e5a68;
+  --color-status-dropped: #c46a5a;
 
   --font-sans: Manrope, system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
 
   --radius-control: 14px; /* кнопка и поле → rounded-control */
   --radius-card: 22px; /* → rounded-card */
+  --radius-thumb: 10px; /* постер в узкой карточке */
 }
 
 /* тёмные автозаполнение и скроллбар */

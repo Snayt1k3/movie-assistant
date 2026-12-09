@@ -3,9 +3,8 @@ import type { KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SEARCH_MAX, SEARCH_MIN, searchTitles } from "../../api/titles";
 import type { TitleSearchItem } from "../../api/types";
-import { Poster } from "../library/Poster";
-import { statusLabels } from "../library/tabs";
-import { categoryLabels } from "../title/labels";
+import { Poster } from "../title/Poster";
+import { categoryLabels, statusLabels } from "../title/labels";
 import { SEARCH_INPUT_ID } from "./focusSearch";
 
 // q — запрос, на который пришёл ответ: пока он отличается от набранного, идёт поиск

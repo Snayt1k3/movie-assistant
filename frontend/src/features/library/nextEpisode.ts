@@ -1,6 +1,6 @@
 import type { EntryResult } from "../../api/library";
 import type { LibraryItem } from "../../api/types";
-import { statusLabels } from "./tabs";
+import { statusLabels } from "../title/labels";
 
 // Сообщение после «+1 серия»; before — запись до нажатия
 export function nextEpisodeNotice(before: LibraryItem, r: EntryResult): string {

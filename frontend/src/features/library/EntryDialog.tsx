@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { removeEntry, unmarkLastEpisode, updateEntry } from "../../api/library";
 import type { EntryResult } from "../../api/library";
 import type { LibraryItem, LibraryUpdate } from "../../api/types";
-import { statusLabels, statuses } from "./tabs";
+import { statusLabels } from "../title/labels";
+import { statuses } from "./tabs";
 
 const ratings = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
