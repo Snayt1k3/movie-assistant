@@ -9,10 +9,11 @@ import { profilePath } from "./paths";
 type Props = {
   profile: Profile;
   onChanged: () => Promise<void>;
+  onEdit?: () => void; // только на своём профиле
   notify: (text: string) => void;
 };
 
-export function ProfileHeader({ profile, onChanged, notify }: Props) {
+export function ProfileHeader({ profile, onChanged, onEdit, notify }: Props) {
   const { stats } = profile;
   const tag = visibilityTag(profile);
 
@@ -99,7 +100,26 @@ export function ProfileHeader({ profile, onChanged, notify }: Props) {
         </div>
 
         <div className="mt-1 flex w-full justify-center gap-2.5 lg:mt-0 lg:w-auto lg:gap-3 lg:pb-1.5">
-          {/* Редактирование профиля — следующим шагом */}
+          {onEdit !== undefined && (
+            // На телефоне кнопка тянется на всю строку, на десктопе — по содержимому
+            <div className="min-w-0 flex-1 sm:flex-none">
+              <Button type="button" variant="ghost" onClick={onEdit}>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="size-4.5 shrink-0"
+                  aria-hidden="true"
+                >
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                </svg>
+                Редактировать профиль
+              </Button>
+            </div>
+          )}
           {!profile.is_me && (
             <FollowButton profile={profile} onChanged={onChanged} notify={notify} />
           )}

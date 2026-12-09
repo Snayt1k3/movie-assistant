@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { removeEntry, unmarkLastEpisode, updateEntry } from "../../api/library";
 import type { EntryResult } from "../../api/library";
 import type { LibraryItem, LibraryUpdate } from "../../api/types";
+import { Dialog } from "../../components/Dialog";
 import { statusLabels } from "../title/labels";
 import { statuses } from "./tabs";
 
@@ -22,19 +23,10 @@ type Props = {
 
 // Каждое изменение сохраняется сразу, отдельной кнопки «Сохранить» нет.
 export function EntryDialog({ item, onChange, onRemoved, onClose }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const busy = useRef(false); // изменения по одному, чтобы ответы не перепутались
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const { title } = item;
-
-  // showModal, а не атрибут open: так браузер сам держит фокус внутри и закрывает по Esc.
-  // Layout-эффект закрывает окно до удаления из DOM, иначе фокус не вернётся на карточку.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
 
   async function run(action: () => Promise<EntryResult>) {
     if (busy.current) return;
@@ -78,18 +70,7 @@ export function EntryDialog({ item, onChange, onRemoved, onClose }: Props) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="entry-title"
-      onCancel={(e) => {
-        e.preventDefault(); // закрывает React, убирая компонент
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose(); // клик по фону вокруг окна
-      }}
-      className="rounded-card bg-surface text-muted m-auto w-[calc(100%-2.5rem)] max-w-105 ring-1 ring-white/10 ring-inset backdrop:bg-black/70"
-    >
+    <Dialog labelledBy="entry-title" size="sm" onClose={onClose}>
       <div className="space-y-6 p-6">
         <div className="flex items-start gap-3">
           <h2
@@ -212,6 +193,6 @@ export function EntryDialog({ item, onChange, onRemoved, onClose }: Props) {
           </button>
         )}
       </div>
-    </dialog>
+    </Dialog>
   );
 }

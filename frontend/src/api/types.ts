@@ -14,6 +14,8 @@ export type TitleSearchItem = S["TitleSearchItem"];
 
 export type User = S["UserOut"];
 export type UserShort = S["UserShort"];
+export type UserUpdate = S["UserUpdateIn"];
+export type Visibility = S["Visibility"];
 export type Profile = S["ProfileOut"];
 export type ProfileStats = S["ProfileStats"];
 export type TokenPair = S["TokenPair"];

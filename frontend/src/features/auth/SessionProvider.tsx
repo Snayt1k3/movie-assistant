@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { clearTokens, onTokensCleared } from "../../api/tokens";
+import type { User } from "../../api/types";
 import { getMe } from "../../api/users";
 import { SessionContext } from "./session";
 import type { Session } from "./session";
@@ -47,5 +48,9 @@ export function SessionProvider({ children }: Props) {
     loadSession().then(setSession);
   }
 
-  return <SessionContext value={{ session, reload }}>{children}</SessionContext>;
+  function setUser(user: User) {
+    setSession((prev) => (prev.kind === "authed" ? { kind: "authed", user } : prev));
+  }
+
+  return <SessionContext value={{ session, reload, setUser }}>{children}</SessionContext>;
 }

@@ -1,21 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { getProfile } from "../../api/profile";
-import type { Profile } from "../../api/types";
+import type { Profile, User } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
+import { useSession } from "../auth/session";
+import { EditProfileDialog } from "./EditProfileDialog";
+import type { EditField } from "./editProfile";
 import { FollowButton } from "./FollowButton";
 import { ProfileHeader } from "./ProfileHeader";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileTabs } from "./ProfileTabs";
 import { WatchingRail } from "./WatchingRail";
+import { profilePath } from "./paths";
 import { firstName } from "./tabs";
 
 // /u/:ref — ref это @имя или id. Другой ref — другой человек: всё состояние с нуля.
+// Уведомление живёт снаружи: после смены @имени меняется адрес и ProfileView создаётся заново,
+// а «Профиль сохранён» должно остаться на экране.
 export function ProfilePage() {
   const { ref = "" } = useParams();
-  return <ProfileView key={ref} userRef={ref} />;
+  const [notice, setNotice] = useState<NoticeValue | null>(null);
+  return (
+    <>
+      <ProfileView key={ref} userRef={ref} notify={(text) => setNotice({ text })} />
+      <Notice notice={notice} onHide={() => setNotice(null)} />
+    </>
+  );
 }
 
 type State =
@@ -24,13 +36,16 @@ type State =
   | { kind: "error" }
   | { kind: "ready"; profile: Profile };
 
-function ProfileView({ userRef }: { userRef: string }) {
+type ViewProps = { userRef: string; notify: (text: string) => void };
+
+function ProfileView({ userRef, notify }: ViewProps) {
+  const { session, setUser } = useSession();
+  const navigate = useNavigate();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [version, setVersion] = useState(0); // библиотека изменилась: перечитать ряд «Смотрю»
   const [gridVersion, setGridVersion] = useState(0); // …и сетку, если изменение пришло из ряда
-  const [notice, setNotice] = useState<NoticeValue | null>(null);
-  const notify = (text: string) => setNotice({ text });
+  const [editing, setEditing] = useState<EditField | null>(null); // открыто окно — с какого поля
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +71,16 @@ function ProfileView({ userRef }: { userRef: string }) {
     else if (r.kind === "error") console.error(r.message);
   }, [userRef]);
 
+  function handleSaved(user: User) {
+    setUser(user); // имя и аватар в шапке сайта
+    setEditing(null);
+    notify("Профиль сохранён.");
+    // Сменили @имя (или впервые его задали) — старая ссылка больше не ведёт сюда
+    const path = profilePath(user);
+    if (path !== `/u/${userRef}`) navigate(path, { replace: true });
+    else void refresh();
+  }
+
   function retry() {
     setState({ kind: "loading" });
     setAttempt((n) => n + 1);
@@ -78,10 +103,20 @@ function ProfileView({ userRef }: { userRef: string }) {
     case "ready": {
       const { profile } = state;
       const { stats } = profile;
+      // Форма правит пользователя из сессии: в профиле нет языка и часового пояса
+      const me = profile.is_me && session.kind === "authed" ? session.user : null;
       return (
         <>
           <main className="pb-16">
-            <ProfileHeader profile={profile} onChanged={refresh} notify={notify} />
+            <ProfileHeader
+              profile={profile}
+              onChanged={refresh}
+              onEdit={me !== null ? () => setEditing("display_name") : undefined}
+              notify={notify}
+            />
+            {me !== null && me.username === null && (
+              <UsernamePrompt onChoose={() => setEditing("username")} />
+            )}
             {stats === null ? (
               <LockCard profile={profile} onChanged={refresh} notify={notify} />
             ) : (
@@ -109,7 +144,14 @@ function ProfileView({ userRef }: { userRef: string }) {
               </>
             )}
           </main>
-          <Notice notice={notice} onHide={() => setNotice(null)} />
+          {me !== null && editing !== null && (
+            <EditProfileDialog
+              user={me}
+              focus={editing}
+              onSaved={handleSaved}
+              onClose={() => setEditing(null)}
+            />
+          )}
         </>
       );
     }
@@ -118,6 +160,29 @@ function ProfileView({ userRef }: { userRef: string }) {
       return _exhaustive;
     }
   }
+}
+
+// У пользователя из Telegram может не быть @имени: профиль открывается только по номеру
+function UsernamePrompt({ onChoose }: { onChoose: () => void }) {
+  return (
+    <section className="bg-surface rounded-card mb-5 flex flex-col items-start gap-4 p-5 ring-1 ring-white/6 ring-inset sm:flex-row sm:items-center sm:gap-5 sm:px-6 lg:mb-8">
+      <span
+        aria-hidden="true"
+        className="bg-accent/12 text-accent ring-accent/35 grid size-12 shrink-0 place-items-center rounded-full font-serif text-2xl ring-1 ring-inset"
+      >
+        @
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-text text-base font-bold">Придумайте @имя</h2>
+        <p className="mt-1 text-sm leading-relaxed">
+          С именем у профиля будет короткая ссылка, и друзья смогут вас найти.
+        </p>
+      </div>
+      <Button type="button" variant="ghost" fullWidth={false} onClick={onChoose}>
+        Выбрать имя
+      </Button>
+    </section>
+  );
 }
 
 type LockProps = {

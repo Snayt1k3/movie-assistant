@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 
-type Size = "profile" | "row" | "menu";
+type Size = "profile" | "preview" | "row" | "menu";
 
 type Props = {
   user: { id: number; display_name: string; avatar_url: string | null };
@@ -11,6 +11,7 @@ type Props = {
 // Классы целиком: Tailwind не видит собранные из кусков строки
 const sizeClasses: Record<Size, string> = {
   profile: "size-26 text-[50px] lg:size-37 lg:text-[68px]", // 104 → 148
+  preview: "size-22 text-[40px]", // превью в форме профиля
   row: "size-12 text-[21px]", // строка списка подписчиков
   menu: "size-11 text-lg", // кнопка аккаунта в шапке
 };
