@@ -6,10 +6,7 @@ from schemas.library import LibraryItemOut
 
 from common.interfaces import AbstractUow
 from common.models import Title, UserTitle
-from common.models.enums import LibraryStatus, TitleStatus
-
-# новых серий у таких тайтлов уже не будет
-FINISHED = (TitleStatus.ended, TitleStatus.canceled)
+from common.models.enums import FINISHED_STATUSES, LibraryStatus
 
 
 class LibraryService:
@@ -51,7 +48,7 @@ class LibraryService:
         """
         async with self.uow() as uow:
             entry, title = await self._lock(uow, user_id, title_id)
-            finished = title.status in FINISHED
+            finished = title.status in FINISHED_STATUSES
             # у завершённых серия без даты — пробел в данных, у выходящих — ещё не вышла
             episode = await uow.episodes.next_aired(
                 title_id, entry.progress_rank, include_undated=finished

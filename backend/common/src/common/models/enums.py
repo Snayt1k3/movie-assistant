@@ -22,6 +22,10 @@ class TitleStatus(enum.StrEnum):
     canceled = "canceled"
 
 
+# новых серий у таких тайтлов уже не будет
+FINISHED_STATUSES = (TitleStatus.ended, TitleStatus.canceled)
+
+
 class LibraryStatus(enum.StrEnum):
     planned = "planned"
     watching = "watching"

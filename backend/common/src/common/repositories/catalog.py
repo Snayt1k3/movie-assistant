@@ -1,7 +1,11 @@
-from sqlalchemy import exists, func, literal, or_, select
+import datetime
+from collections.abc import Sequence
+
+from sqlalchemy import and_, exists, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
-from common.models import Episode, Title, TitleExternalId
+from common.models import Episode, Title, TitleExternalId, UserEpisode, UserTitle
+from common.models.enums import LibraryStatus
 from common.repositories.base import SQLAlchemyRepository
 
 UPSERT_CHUNK = 1000
@@ -93,6 +97,38 @@ class EpisodeRepo(SQLAlchemyRepository[Episode]):
         stmt = select(exists().where(self.model.title_id == title_id, self.model.rank > rank))
         res = await self.session.execute(stmt)
         return res.scalar_one()
+
+    async def list_calendar(
+        self,
+        user_id: int,
+        statuses: Sequence[LibraryStatus],
+        *,
+        start: datetime.datetime,
+        end: datetime.datetime,
+    ) -> list[tuple[Episode, Title, bool]]:
+        """
+        Серии тайтлов из библиотеки, которые выходят с start до end (не включая end).
+
+        Третье значение — отмечена ли серия пользователем.
+        """
+        stmt = (
+            select(self.model, Title, UserEpisode.episode_id.is_not(None))
+            .join(Title, Title.id == self.model.title_id)
+            .join(UserTitle, UserTitle.title_id == Title.id)
+            .outerjoin(
+                UserEpisode,
+                and_(UserEpisode.episode_id == self.model.id, UserEpisode.user_id == user_id),
+            )
+            .where(
+                UserTitle.user_id == user_id,
+                UserTitle.status.in_(statuses),
+                self.model.air_date >= start,
+                self.model.air_date < end,
+            )
+            .order_by(self.model.air_date, Title.title_ru, Title.id, self.model.rank)
+        )
+        res = await self.session.execute(stmt)
+        return list(res.tuples().all())
 
     async def upsert_many(self, objs: list[dict]) -> None:
         """Создать серии или обновить существующие по (title_id, season, number)."""

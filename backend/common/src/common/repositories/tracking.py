@@ -1,11 +1,13 @@
+import datetime
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, case, func, or_, select, true, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import aliased
 
 from common.models import Episode, Title, UserEpisode, UserTitle
-from common.models.enums import LibraryStatus
+from common.models.enums import FINISHED_STATUSES, LibraryStatus
 from common.repositories.base import SQLAlchemyRepository
 
 
@@ -15,6 +17,16 @@ class LibraryStats:
     favorites: int
     rated: int
     avg_rating: float | None
+
+
+@dataclass(frozen=True, slots=True)
+class UpNext:
+    entry: UserTitle
+    title: Title
+    # следующая непросмотренная серия из вышедших
+    episode: Episode
+    # сколько вышедших серий не просмотрено, вместе с episode
+    episodes_left: int
 
 
 class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
@@ -66,6 +78,48 @@ class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
             stmt = stmt.where(self.model.is_favorite == favorite)
         res = await self.session.execute(stmt)
         return list(res.tuples().all())
+
+    async def list_up_next(
+        self, user_id: int, *, new_since: datetime.datetime, limit: int
+    ) -> list[UpNext]:
+        """
+        Сериалы из «смотрю», у которых есть что посмотреть, вместе со следующей серией.
+
+        Сначала те, чья следующая серия вышла не раньше new_since, самые свежие первыми;
+        за ними остальные, недавно изменённые первыми.
+        """
+        # те же правила, что у отметки «+1 серия»: см. EpisodeRepo.next_aired
+        available = or_(
+            Episode.air_date <= func.now(),
+            and_(Episode.air_date.is_(None), Title.status.in_(FINISHED_STATUSES)),
+        )
+        unwatched = (
+            select(Episode, func.count().over().label("episodes_left"))
+            .where(
+                Episode.title_id == self.model.title_id,
+                Episode.rank > self.model.progress_rank,
+                available,
+            )
+            .order_by(Episode.rank)
+            .limit(1)
+            .lateral()
+        )
+        episode = aliased(Episode, unwatched)
+        new_air_date = case((episode.air_date >= new_since, episode.air_date))
+        stmt = (
+            select(self.model, Title, episode, unwatched.c.episodes_left)
+            .join(Title, Title.id == self.model.title_id)
+            .join(unwatched, true())
+            .where(self.model.user_id == user_id, self.model.status == LibraryStatus.watching)
+            .order_by(
+                new_air_date.desc().nulls_last(),
+                self.model.updated_at.desc(),
+                self.model.title_id.desc(),
+            )
+            .limit(limit)
+        )
+        res = await self.session.execute(stmt)
+        return [UpNext(*row) for row in res.tuples()]
 
     async def add_ignore_conflict(self, user_id: int, title_id: int) -> None:
         """Добавить тайтл в «запланировано», если его ещё нет в библиотеке."""

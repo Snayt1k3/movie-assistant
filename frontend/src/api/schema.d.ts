@@ -249,6 +249,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/up-next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Up Next
+         * @description Что смотреть дальше: следующая вышедшая серия каждого сериала из «смотрю».
+         */
+        get: operations["up_next_api_v1_users_me_up_next_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar
+         * @description Выход серий по дням, от ранних к поздним.
+         */
+        get: operations["calendar_api_v1_users_me_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/titles/search": {
         parameters: {
             query?: never;
@@ -304,6 +344,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CalendarItem */
+        CalendarItem: {
+            title: components["schemas"]["TitleShort"];
+            episode: components["schemas"]["EpisodeOut"];
+            state: components["schemas"]["EpisodeState"];
+        };
+        /** EpisodeOut */
+        EpisodeOut: {
+            /** Id */
+            id: number;
+            /** Season */
+            season: number;
+            /** Number */
+            number: number;
+            /** Name */
+            name: string | null;
+            /** Air Date */
+            air_date: string | null;
+            /** Runtime Min */
+            runtime_min: number | null;
+        };
+        /**
+         * EpisodeState
+         * @enum {string}
+         */
+        EpisodeState: "upcoming" | "aired" | "watched";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -550,6 +616,15 @@ export interface components {
             token_type: string;
             /** Expires In */
             expires_in: number;
+        };
+        /** UpNextItem */
+        UpNextItem: {
+            entry: components["schemas"]["LibraryItemOut"];
+            episode: components["schemas"]["EpisodeOut"];
+            /** Episodes Left */
+            episodes_left: number;
+            /** Is New */
+            is_new: boolean;
         };
         /** UserOut */
         UserOut: {
@@ -1195,6 +1270,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    up_next_api_v1_users_me_up_next_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpNextItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_api_v1_users_me_calendar_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarItem"][];
                 };
             };
             /** @description Validation Error */
