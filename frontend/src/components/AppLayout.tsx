@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router";
 import type { User } from "../api/types";
 import { AppHeader } from "./AppHeader";
@@ -13,7 +13,12 @@ export function AppLayout({ user }: Props) {
 
   // Роутер не прокручивает страницу сам: из середины библиотеки попали бы в середину тайтла.
   // POP — «назад» и «вперёд», там место прокрутки возвращает браузер.
+  // Сравниваем путь сами: navigationType меняется и без смены страницы — первый клик по фильтру
+  // после загрузки (POP → PUSH) выбрасывал бы наверх.
+  const shownPath = useRef<string | null>(null);
   useEffect(() => {
+    if (shownPath.current === pathname) return;
+    shownPath.current = pathname;
     if (navigationType !== "POP") window.scrollTo(0, 0);
   }, [pathname, navigationType]);
 

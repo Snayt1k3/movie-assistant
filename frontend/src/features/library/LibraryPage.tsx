@@ -34,12 +34,12 @@ export function LibraryPage({ user }: Props) {
 
   return (
     <>
-      <main className="pt-6 pb-16">
+      {/* min-h-dvh: короткий список не должен укорачивать страницу и сбивать прокрутку */}
+      <main className="min-h-dvh pt-6 pb-16">
         <h1 className="text-text mb-6 font-serif text-4xl">Библиотека</h1>
         <LibraryTabs items={tabs} current={tab} counts={counts} to={(t) => `/library?tab=${t}`} />
         <div className="mt-8">
           <LibraryGrid
-            key={tab}
             userRef={userRef}
             tab={tab}
             editable

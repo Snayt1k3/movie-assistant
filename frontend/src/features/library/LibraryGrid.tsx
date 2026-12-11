@@ -11,12 +11,14 @@ import type { Tab } from "./tabs";
 
 type Ready = {
   kind: "ready";
+  tab: Tab; // чей это список: пока грузится другая вкладка, на экране остаётся прежняя
+  load: number; // номер загрузки: догрузка не должна дописать страницу к уже другому списку
   items: LibraryItem[];
   hasMore: boolean;
   more: "idle" | "loading" | "error"; // догрузка следующей страницы
 };
 
-type State = { kind: "loading" } | { kind: "error" } | Ready;
+type State = { kind: "loading" } | { kind: "error"; tab: Tab } | Ready;
 
 // Как в макете профиля: 3 колонки на телефоне, 6 на десктопе
 const gridClass =
@@ -25,34 +27,59 @@ const gridClass =
 type Props = {
   userRef: string;
   tab: Tab;
+  version?: number; // выросла — библиотеку поменяли вне сетки, перечитать список
   editable: boolean; // своя библиотека: +1 серия и правка записи
   empty: ReactNode; // что показать, если во вкладке ничего нет
   onChanged: () => void; // библиотека изменилась: пора обновить счётчики
   notify: (text: string) => void;
 };
 
-// Рендерить с key={tab}: у каждой вкладки своё состояние, ответы разных вкладок не смешиваются.
-export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }: Props) {
+// Рендерить без key={tab}: пересоздание сетки меняет высоту страницы, и она дёргается.
+export function LibraryGrid({
+  userRef,
+  tab,
+  version = 0,
+  editable,
+  empty,
+  onChanged,
+  notify,
+}: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState<LibraryItem | null>(null);
+  const [editingTab, setEditingTab] = useState(tab);
+  const loads = useRef(0);
   const marking = useRef(new Set<number>()); // тайтлы, по которым «+1» ещё выполняется
+
+  // Вкладку сменили кнопкой «назад» при открытом окне — окно закрываем
+  if (editingTab !== tab) {
+    setEditingTab(tab);
+    setEditing(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
+    const load = ++loads.current;
     getLibrary(userRef, tabFilter(tab), 0).then((r) => {
       if (cancelled) return;
       if (r.kind === "error") {
         console.error(r.message);
-        setState({ kind: "error" });
+        setState({ kind: "error", tab });
         return;
       }
-      setState({ kind: "ready", items: r.data.items, hasMore: r.data.has_more, more: "idle" });
+      setState({
+        kind: "ready",
+        tab,
+        load,
+        items: r.data.items,
+        hasMore: r.data.has_more,
+        more: "idle",
+      });
     });
     return () => {
       cancelled = true;
     };
-  }, [userRef, tab, attempt]);
+  }, [userRef, tab, version, attempt]);
 
   function retry() {
     setState({ kind: "loading" });
@@ -66,15 +93,17 @@ export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }
 
   async function loadMore() {
     if (state.kind !== "ready") return;
+    const { load } = state;
     updateReady((ready) => ({ ...ready, more: "loading" }));
 
-    const r = await getLibrary(userRef, tabFilter(tab), state.items.length);
+    const r = await getLibrary(userRef, tabFilter(state.tab), state.items.length);
     if (r.kind === "error") {
       console.error(r.message);
-      updateReady((ready) => ({ ...ready, more: "error" }));
+      updateReady((ready) => (ready.load === load ? { ...ready, more: "error" } : ready));
       return;
     }
     updateReady((ready) => {
+      if (ready.load !== load) return ready; // список уже другой
       // Если библиотека изменилась между запросами, страницы могут пересечься
       const known = new Set(ready.items.map((item) => item.title.id));
       const fresh = r.data.items.filter((item) => !known.has(item.title.id));
@@ -91,7 +120,7 @@ export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }
   function applyItem(item: LibraryItem) {
     updateReady((ready) => {
       const present = ready.items.some((x) => x.title.id === item.title.id);
-      if (!inTab(item, tab)) {
+      if (!inTab(item, ready.tab)) {
         return { ...ready, items: ready.items.filter((x) => x.title.id !== item.title.id) };
       }
       return {
@@ -129,6 +158,7 @@ export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }
     case "loading":
       return <Skeleton />;
     case "error":
+      if (state.tab !== tab) return <Skeleton />; // ошибка была у другой вкладки
       return (
         <div role="alert" className="max-w-80">
           <p className="mb-5">Не удалось загрузить библиотеку.</p>
@@ -137,9 +167,14 @@ export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }
           </Button>
         </div>
       );
-    case "ready":
+    case "ready": {
+      const stale = state.tab !== tab; // на экране ещё прежняя вкладка
       return (
-        <>
+        // Приглушаем с задержкой: быстрый ответ успеет прийти раньше, и ничего не мигнёт
+        <div
+          aria-busy={stale}
+          className={stale ? "opacity-50 transition-opacity delay-150 duration-200" : undefined}
+        >
           {editing !== null && (
             <EntryDialog
               item={editing}
@@ -151,13 +186,13 @@ export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }
               onClose={() => setEditing(null)}
             />
           )}
-          {state.items.length === 0 && !state.hasMore && empty}
+          {state.items.length === 0 && !state.hasMore && !stale && empty}
           <ul className={gridClass}>
             {state.items.map((item) => (
               <li key={item.title.id}>
                 <TitleCard
                   item={item}
-                  showStatus={tab === "all" || tab === "favorite"}
+                  showStatus={state.tab === "all" || state.tab === "favorite"}
                   onNextEpisode={editable ? () => void handleNextEpisode(item) : undefined}
                   onEdit={editable ? () => setEditing(item) : undefined}
                 />
@@ -171,13 +206,14 @@ export function LibraryGrid({ userRef, tab, editable, empty, onChanged, notify }
                   Не удалось загрузить продолжение.
                 </p>
               )}
-              <Button type="button" onClick={loadMore} disabled={state.more === "loading"}>
+              <Button type="button" onClick={loadMore} disabled={stale || state.more === "loading"}>
                 {state.more === "loading" ? "Загружаем…" : "Показать ещё"}
               </Button>
             </div>
           )}
-        </>
+        </div>
       );
+    }
     default: {
       const _exhaustive: never = state;
       return _exhaustive;

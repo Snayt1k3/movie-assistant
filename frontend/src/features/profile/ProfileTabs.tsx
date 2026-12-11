@@ -35,7 +35,8 @@ export function ProfileTabs({ profile, stats, gridVersion, onChanged, notify }: 
   const userRef = String(profile.id);
 
   return (
-    <section className="mt-10 md:mt-14">
+    // min-h-dvh: с коротким списком страница стала бы ниже, и прокрутка прыгнула бы вверх
+    <section className="mt-10 min-h-dvh md:mt-14">
       {/* На телефоне вкладки прилипают под шапкой сайта (h-17) */}
       <nav
         aria-label="Разделы профиля"
@@ -85,52 +86,49 @@ function TabContent(props: ContentProps) {
   const editable = profile.is_me;
 
   switch (tab) {
-    case "library": {
-      if (libraryTotal(stats) === 0) return <EmptyLibrary isMe={profile.is_me} />;
-      const current = status ?? "all";
+    // Одна сетка на обе вкладки: пока грузится новая, на экране остаётся прежний список
+    case "library":
+    case "favorites": {
+      const isLibrary = tab === "library";
+      if (isLibrary && libraryTotal(stats) === 0) return <EmptyLibrary isMe={profile.is_me} />;
+      const current = isLibrary ? (status ?? "all") : "favorite";
       return (
         <>
-          <LibraryTabs
-            items={chipTabs}
-            current={current}
-            counts={libraryCounts(stats)}
-            to={(t) => chipHref(pathname, t)}
+          {isLibrary && (
+            <div className="mb-6 md:mb-7">
+              <LibraryTabs
+                items={chipTabs}
+                current={current}
+                counts={libraryCounts(stats)}
+                to={(t) => chipHref(pathname, t)}
+              />
+            </div>
+          )}
+          <LibraryGrid
+            userRef={userRef}
+            tab={current}
+            version={gridVersion}
+            editable={editable}
+            empty={
+              isLibrary ? (
+                <p>Здесь пока ничего нет.</p>
+              ) : (
+                <EmptyCard
+                  title="В избранном пусто"
+                  text={
+                    profile.is_me
+                      ? "Отметьте сердцем любимые фильмы и сериалы — они соберутся здесь."
+                      : "Любимые фильмы и сериалы появятся здесь."
+                  }
+                />
+              )
+            }
+            onChanged={onChanged}
+            notify={notify}
           />
-          <div className="mt-6 md:mt-7">
-            <LibraryGrid
-              key={`${current}-${gridVersion}`}
-              userRef={userRef}
-              tab={current}
-              editable={editable}
-              empty={<p>Здесь пока ничего нет.</p>}
-              onChanged={onChanged}
-              notify={notify}
-            />
-          </div>
         </>
       );
     }
-    case "favorites":
-      return (
-        <LibraryGrid
-          key={`favorite-${gridVersion}`}
-          userRef={userRef}
-          tab="favorite"
-          editable={editable}
-          empty={
-            <EmptyCard
-              title="В избранном пусто"
-              text={
-                profile.is_me
-                  ? "Отметьте сердцем любимые фильмы и сериалы — они соберутся здесь."
-                  : "Любимые фильмы и сериалы появятся здесь."
-              }
-            />
-          }
-          onChanged={onChanged}
-          notify={notify}
-        />
-      );
     case "reviews":
       return (
         <EmptyCard
