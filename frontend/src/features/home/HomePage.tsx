@@ -12,7 +12,7 @@ import { Hero } from "./Hero";
 import { WeekCalendar } from "./WeekCalendar";
 import { NothingNext, Welcome } from "./Welcome";
 import { addDays, greeting, longDate, todayIn, weekStart } from "./dates";
-import { keepOrder, weekSummary } from "./upNext";
+import { keepOrder, randomFirst, weekSummary } from "./upNext";
 
 type Ready = {
   kind: "ready";
@@ -37,7 +37,7 @@ async function loadHome(user: User): Promise<State> {
   return {
     kind: "ready",
     today,
-    upNext: upNext.data,
+    upNext: randomFirst(upNext.data),
     week: week.kind === "ok" ? week.data : null,
     libraryEmpty: upNext.data.length === 0 && (await isLibraryEmpty(user)),
   };

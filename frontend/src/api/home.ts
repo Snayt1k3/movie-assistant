@@ -23,7 +23,7 @@ const UpNextSchema = z.array(
   }),
 ) satisfies z.ZodType<UpNextItem[]>;
 
-// Следующая серия каждого сериала из «Смотрю»; первым — что смотреть прямо сейчас
+// Следующая серия каждого сериала из «Смотрю»; первыми — недавно вышедшие
 export function getUpNext(): Promise<ApiResult<UpNextItem[]>> {
   return getParsed("/api/v1/users/me/up-next", UpNextSchema);
 }

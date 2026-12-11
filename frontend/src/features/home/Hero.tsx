@@ -13,7 +13,7 @@ type Props = {
   onNextEpisode: () => void;
 };
 
-// Крупный блок: серия, которую смотреть прямо сейчас
+// Крупный блок: следующая серия случайного сериала из «Смотрю»
 export function Hero({ item, today, onNextEpisode }: Props) {
   const { entry, episode, backdrop_path } = item;
   const { title } = entry;

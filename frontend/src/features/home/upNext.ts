@@ -26,6 +26,12 @@ export function leftLabel({ entry, episodes_left: n }: UpNextItem): string {
   return `${verb} ${plural(n, ["серия", "серии", "серий"])}`;
 }
 
+// Случайный сериал вперёд: он станет крупным блоком. Остальные — в порядке сервера
+export function randomFirst(items: UpNextItem[]): UpNextItem[] {
+  const i = Math.floor(Math.random() * items.length);
+  return [...items.slice(i, i + 1), ...items.slice(0, i), ...items.slice(i + 1)];
+}
+
 // После «+1» сервер ставит тайтл первым, и карточки менялись бы местами под курсором.
 // Оставляем прежний порядок, новые — в конец; при следующем открытии страницы он обновится.
 export function keepOrder(prev: UpNextItem[], next: UpNextItem[]): UpNextItem[] {
