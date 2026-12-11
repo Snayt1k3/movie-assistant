@@ -13,7 +13,7 @@ const sizeClasses: Record<Size, string> = {
   profile: "size-26 text-[50px] lg:size-37 lg:text-[68px]", // 104 → 148
   preview: "size-22 text-[40px]", // превью в форме профиля
   row: "size-12 text-[21px]", // строка списка подписчиков
-  menu: "size-11 text-lg", // кнопка аккаунта в шапке
+  menu: "size-11 text-lg", // ссылка на свой профиль в шапке сайта
 };
 
 // Декоративный: имя всегда написано рядом

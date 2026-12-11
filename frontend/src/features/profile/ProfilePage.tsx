@@ -111,7 +111,8 @@ function ProfileView({ userRef, notify }: ViewProps) {
             <ProfileHeader
               profile={profile}
               onChanged={refresh}
-              onEdit={me !== null ? () => setEditing("display_name") : undefined}
+              me={me}
+              onEdit={() => setEditing("display_name")}
               notify={notify}
             />
             {me !== null && me.username === null && (

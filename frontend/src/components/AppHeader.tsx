@@ -1,7 +1,8 @@
 import { Link, NavLink } from "react-router";
 import type { User } from "../api/types";
+import { profilePath } from "../features/profile/paths";
 import { SearchBox } from "../features/search/SearchBox";
-import { AccountMenu } from "./AccountMenu";
+import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
 import { sections } from "./sections";
 
@@ -35,7 +36,14 @@ export function AppHeader({ user }: Props) {
         <div className="min-w-0 flex-1 md:ml-auto md:max-w-90">
           <SearchBox />
         </div>
-        <AccountMenu user={user} />
+        {/* «Выйти» — в меню «⋯» своего профиля */}
+        <NavLink
+          to={profilePath(user)}
+          aria-label={`Мой профиль: ${user.display_name}`}
+          className="focus-visible:outline-accent aria-[current=page]:ring-accent shrink-0 rounded-full ring-white/15 hover:ring-2 focus-visible:outline-2 focus-visible:outline-offset-2 aria-[current=page]:ring-2"
+        >
+          <Avatar user={user} size="menu" />
+        </NavLink>
       </div>
     </header>
   );

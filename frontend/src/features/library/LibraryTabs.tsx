@@ -16,9 +16,14 @@ export function LibraryTabs({ items, current, counts, to }: Props) {
   const navRef = useRef<HTMLElement>(null);
 
   // На телефоне выбранная вкладка может быть за краем. Счётчики меняют ширину ряда — тогда ещё раз.
+  // Не scrollIntoView: в профиле ряд ниже экрана, и вместе с ним уезжала бы вся страница.
   useEffect(() => {
-    const active = navRef.current?.querySelector("[aria-current]");
-    active?.scrollIntoView({ inline: "center", block: "nearest" });
+    const nav = navRef.current;
+    const active = nav?.querySelector("[aria-current]");
+    if (!nav || !active) return;
+    const navBox = nav.getBoundingClientRect();
+    const box = active.getBoundingClientRect();
+    nav.scrollLeft += box.left + box.width / 2 - (navBox.left + navBox.width / 2);
   }, [current, counts]);
 
   return (

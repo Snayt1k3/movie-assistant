@@ -1,19 +1,21 @@
-import type { Profile } from "../../api/types";
+import type { Profile, User } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
 import { ProBadge } from "../../components/ProBadge";
 import { formatNumber, monthYear, pluralWord } from "../../format";
 import { FollowButton } from "./FollowButton";
+import { ProfileMenu } from "./ProfileMenu";
 import { profilePath } from "./paths";
 
 type Props = {
   profile: Profile;
   onChanged: () => Promise<void>;
-  onEdit?: () => void; // только на своём профиле
+  me: User | null; // null — профиль чужой
+  onEdit: () => void;
   notify: (text: string) => void;
 };
 
-export function ProfileHeader({ profile, onChanged, onEdit, notify }: Props) {
+export function ProfileHeader({ profile, onChanged, me, onEdit, notify }: Props) {
   const { stats } = profile;
   const tag = visibilityTag(profile);
 
@@ -100,7 +102,7 @@ export function ProfileHeader({ profile, onChanged, onEdit, notify }: Props) {
         </div>
 
         <div className="mt-1 flex w-full justify-center gap-2.5 lg:mt-0 lg:w-auto lg:gap-3 lg:pb-1.5">
-          {onEdit !== undefined && (
+          {me !== null && (
             // На телефоне кнопка тянется на всю строку, на десктопе — по содержимому
             <div className="min-w-0 flex-1 sm:flex-none">
               <Button type="button" variant="ghost" onClick={onEdit}>
@@ -123,26 +125,30 @@ export function ProfileHeader({ profile, onChanged, onEdit, notify }: Props) {
           {!profile.is_me && (
             <FollowButton profile={profile} onChanged={onChanged} notify={notify} />
           )}
-          <Button
-            type="button"
-            variant="ghost"
-            square
-            onClick={() => void share()}
-            aria-label="Поделиться профилем"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="size-4.5"
-              aria-hidden="true"
+          {me !== null ? (
+            <ProfileMenu user={me} onShare={() => void share()} />
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              square
+              onClick={() => void share()}
+              aria-label="Поделиться профилем"
             >
-              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" />
-            </svg>
-          </Button>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-4.5"
+                aria-hidden="true"
+              >
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13" />
+              </svg>
+            </Button>
+          )}
         </div>
       </div>
     </section>
