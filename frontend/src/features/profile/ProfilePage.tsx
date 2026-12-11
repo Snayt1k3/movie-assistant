@@ -124,6 +124,8 @@ function ProfileView({ userRef, notify }: ViewProps) {
             ) : (
               <>
                 <ProfileStats stats={stats} />
+                {/* Меняются оба счётчика: и из ряда, и из сетки */}
+                {profile.is_me && <WatchStats version={version + gridVersion} />}
                 <WatchingRail
                   profile={profile}
                   version={version}
@@ -133,8 +135,6 @@ function ProfileView({ userRef, notify }: ViewProps) {
                   }}
                   notify={notify}
                 />
-                {/* Меняются оба счётчика: и из ряда, и из сетки */}
-                {profile.is_me && <WatchStats version={version + gridVersion} />}
                 <ProfileTabs
                   profile={profile}
                   stats={stats}
