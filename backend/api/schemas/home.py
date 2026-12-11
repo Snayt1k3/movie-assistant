@@ -81,3 +81,33 @@ class CalendarItem(BaseModel):
     title: TitleShort
     episode: EpisodeOut
     state: EpisodeState
+
+
+class WatchPeriod(enum.StrEnum):
+    # последние 7 и 30 дней вместе с сегодняшним
+    week = "week"
+    month = "month"
+    # последние 12 месяцев вместе с текущим
+    year = "year"
+
+
+class WatchStatsParams(BaseModel):
+    period: WatchPeriod = WatchPeriod.month
+
+
+class WatchTotals(BaseModel):
+    minutes: int
+    episodes: int
+    movies: int
+
+
+class WatchBucket(WatchTotals):
+    # день, для года — первое число месяца; по поясу пользователя
+    date: datetime.date
+
+
+class WatchStats(BaseModel):
+    period: WatchPeriod
+    total: WatchTotals
+    # столбики графика по порядку, пустые тоже
+    buckets: list[WatchBucket]

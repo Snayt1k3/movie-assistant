@@ -10,6 +10,9 @@ export type LibraryPage = S["Page_LibraryItemOut_"];
 export type UpNextItem = S["UpNextItem"];
 export type CalendarItem = S["CalendarItem"];
 export type EpisodeState = S["EpisodeState"];
+export type WatchPeriod = S["WatchPeriod"];
+export type WatchBucket = S["WatchBucket"];
+export type WatchStats = S["WatchStats"];
 
 export type TitleCategory = S["TitleCategory"];
 export type TitleFull = S["TitleFull"];

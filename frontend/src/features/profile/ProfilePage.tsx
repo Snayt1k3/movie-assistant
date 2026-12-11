@@ -12,6 +12,7 @@ import { FollowButton } from "./FollowButton";
 import { ProfileHeader } from "./ProfileHeader";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileTabs } from "./ProfileTabs";
+import { WatchStats } from "./WatchStats";
 import { WatchingRail } from "./WatchingRail";
 import { profilePath } from "./paths";
 import { firstName } from "./tabs";
@@ -132,6 +133,8 @@ function ProfileView({ userRef, notify }: ViewProps) {
                   }}
                   notify={notify}
                 />
+                {/* Меняются оба счётчика: и из ряда, и из сетки */}
+                {profile.is_me && <WatchStats version={version + gridVersion} />}
                 <ProfileTabs
                   profile={profile}
                   stats={stats}

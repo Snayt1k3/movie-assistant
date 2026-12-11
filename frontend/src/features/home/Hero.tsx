@@ -4,7 +4,7 @@ import { Button } from "../../components/Button";
 import { ButtonLink } from "../../components/ButtonLink";
 import { Poster } from "../title/Poster";
 import { categoryLabels } from "../title/labels";
-import { daysAgo } from "./dates";
+import { daysAgo } from "../../dates";
 import { episodeName, leftLabel, watchedPercent } from "./upNext";
 
 type Props = {

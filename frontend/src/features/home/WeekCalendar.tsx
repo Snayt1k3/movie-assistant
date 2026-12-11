@@ -14,7 +14,7 @@ import {
   weekRange,
   weekStart,
   weekdayShort,
-} from "./dates";
+} from "../../dates";
 
 // items: null — загрузить не удалось
 type Week = { start: string; items: CalendarItem[] | null };

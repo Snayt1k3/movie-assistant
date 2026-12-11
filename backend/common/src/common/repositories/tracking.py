@@ -1,13 +1,25 @@
 import datetime
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
-from sqlalchemy import and_, case, func, or_, select, true, update
+from sqlalchemy import (
+    Date,
+    and_,
+    case,
+    cast,
+    func,
+    literal,
+    or_,
+    select,
+    true,
+    union_all,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import aliased
 
 from common.models import Episode, Title, UserEpisode, UserTitle
-from common.models.enums import FINISHED_STATUSES, LibraryStatus
+from common.models.enums import FINISHED_STATUSES, LibraryStatus, TitleType
 from common.repositories.base import SQLAlchemyRepository
 
 
@@ -27,6 +39,17 @@ class UpNext:
     episode: Episode
     # сколько вышедших серий не просмотрено, вместе с episode
     episodes_left: int
+
+
+@dataclass(frozen=True, slots=True)
+class Watched:
+    """Сколько просмотрено за день или месяц."""
+
+    # день; у месяца — первое число
+    date: datetime.date
+    minutes: int
+    episodes: int
+    movies: int
 
 
 class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
@@ -169,3 +192,61 @@ class UserEpisodeRepo(SQLAlchemyRepository[UserEpisode]):
         )
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
+
+    async def watched_by(
+        self, unit: Literal["day", "month"], user_id: int, *, since: datetime.datetime, tz: str
+    ) -> list[Watched]:
+        """
+        Просмотренное с момента since по дням или месяцам в поясе tz. Пустых промежутков в
+        ответе нет.
+
+        Серии считаются по дате отметки, фильмы — по дате перевода в «просмотрено».
+        """
+        episodes = (
+            select(
+                self.model.watched_at.label("at"),
+                # у части серий длины нет, тогда берём обычную для сериала
+                func.coalesce(Episode.runtime_min, Title.runtime_min, 0).label("minutes"),
+                literal(1).label("episodes"),
+                literal(0).label("movies"),
+            )
+            .join(Episode, Episode.id == self.model.episode_id)
+            .join(Title, Title.id == self.model.title_id)
+            .where(self.model.user_id == user_id, self.model.watched_at >= since)
+        )
+        movies = (
+            select(
+                UserTitle.finished_at,
+                func.coalesce(Title.runtime_min, 0),
+                literal(0),
+                literal(1),
+            )
+            .join(Title, Title.id == UserTitle.title_id)
+            .where(
+                UserTitle.user_id == user_id,
+                UserTitle.status == LibraryStatus.completed,
+                UserTitle.finished_at >= since,
+                Title.type == TitleType.movie,
+            )
+        )
+        watched = union_all(episodes, movies).subquery()
+        # дата — в отдельном подзапросе: группировать прямо по выражению с параметрами
+        # PostgreSQL не даёт
+        dated = select(
+            cast(func.date_trunc(unit, func.timezone(tz, watched.c.at)), Date).label("date"),
+            watched.c.minutes,
+            watched.c.episodes,
+            watched.c.movies,
+        ).subquery()
+        stmt = (
+            select(
+                dated.c.date,
+                func.sum(dated.c.minutes),
+                func.sum(dated.c.episodes),
+                func.sum(dated.c.movies),
+            )
+            .group_by(dated.c.date)
+            .order_by(dated.c.date)
+        )
+        res = await self.session.execute(stmt)
+        return [Watched(*row) for row in res.tuples()]

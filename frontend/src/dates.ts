@@ -1,4 +1,4 @@
-import { plural } from "../../format";
+import { plural } from "./format";
 
 // Даты здесь — строки «2026-12-11» без времени и пояса: сервер знает только день выхода серии.
 // Такие строки сравниваются обычными < и >.
@@ -51,6 +51,17 @@ export function longDate(day: string): string {
 // «Ср»
 export function weekdayShort(day: string): string {
   return formatDay(day, { weekday: "short" });
+}
+
+// «янв», «май»
+export function monthShort(day: string): string {
+  return formatDay(day, { month: "short" }).slice(0, 3);
+}
+
+// «Декабрь 2026»
+export function monthAndYear(day: string): string {
+  const month = formatDay(day, { month: "long" });
+  return `${month.charAt(0).toLocaleUpperCase("ru")}${month.slice(1)} ${day.slice(0, 4)}`;
 }
 
 export function dayNumber(day: string): number {

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { authedRequest, failureMessage } from "./authed";
+import { authedRequest, failureMessage, getParsed } from "./authed";
 import type { ApiResult } from "./result";
-import type { Profile } from "./types";
+import type { Profile, WatchPeriod, WatchStats } from "./types";
 
 const ProfileStatsSchema = z.object({
   library: z.record(z.string(), z.number()), // статусов без тайтлов в ответе нет
@@ -51,4 +51,24 @@ export async function setFollowing(userRef: string, follow: boolean): Promise<Ap
   const r = await authedRequest(follow ? "PUT" : "DELETE", `/api/v1/users/${userRef}/follow`);
   if (r.kind !== "ok") return { kind: "error", message: failureMessage(r) };
   return { kind: "ok", data: null };
+}
+
+const WatchTotalsSchema = z.object({
+  minutes: z.number(),
+  episodes: z.number(),
+  movies: z.number(),
+});
+
+const WatchStatsSchema = z.object({
+  period: z.enum(["week", "month", "year"]),
+  total: WatchTotalsSchema,
+  buckets: z.array(WatchTotalsSchema.extend({ date: z.string() })),
+}) satisfies z.ZodType<WatchStats>;
+
+// Сколько просмотрено за последние 7 дней, 30 дней или 12 месяцев
+export function getWatchStats(period: WatchPeriod): Promise<ApiResult<WatchStats>> {
+  return getParsed(
+    `/api/v1/users/me/watch-stats?${new URLSearchParams({ period })}`,
+    WatchStatsSchema,
+  );
 }

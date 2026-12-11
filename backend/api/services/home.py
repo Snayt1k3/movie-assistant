@@ -1,7 +1,17 @@
 import datetime
 from collections.abc import Callable
+from zoneinfo import ZoneInfo
 
-from schemas.home import CalendarItem, EpisodeOut, EpisodeState, UpNextItem
+from schemas.home import (
+    CalendarItem,
+    EpisodeOut,
+    EpisodeState,
+    UpNextItem,
+    WatchBucket,
+    WatchPeriod,
+    WatchStats,
+    WatchTotals,
+)
 from schemas.library import LibraryItemOut, TitleShort
 
 from common.interfaces import AbstractUow
@@ -11,6 +21,7 @@ from common.models.enums import LibraryStatus
 # сколько дней вышедшая серия считается новой
 NEW_EPISODE_DAYS = 7
 CALENDAR_STATUSES = (LibraryStatus.watching, LibraryStatus.planned)
+PERIOD_DAYS = {WatchPeriod.week: 7, WatchPeriod.month: 30}
 
 
 class HomeService:
@@ -57,6 +68,48 @@ class HomeService:
             )
             for episode, title, watched in rows
         ]
+
+    async def watch_stats(self, user_id: int, timezone: str, period: WatchPeriod) -> WatchStats:
+        """Сколько просмотрено за период: всего и по дням, за год — по месяцам."""
+        zone = ZoneInfo(timezone)
+        dates = _period_dates(period, _now().astimezone(zone).date())
+        since = datetime.datetime.combine(dates[0], datetime.time.min, tzinfo=zone)
+        unit = "month" if period == WatchPeriod.year else "day"
+        async with self.uow() as uow:
+            rows = await uow.user_episodes.watched_by(unit, user_id, since=since, tz=timezone)
+
+        by_date = {row.date: row for row in rows}
+        buckets = []
+        for date in dates:
+            row = by_date.get(date)
+            buckets.append(
+                WatchBucket(
+                    date=date,
+                    minutes=row.minutes if row else 0,
+                    episodes=row.episodes if row else 0,
+                    movies=row.movies if row else 0,
+                )
+            )
+        return WatchStats(
+            period=period,
+            total=WatchTotals(
+                minutes=sum(b.minutes for b in buckets),
+                episodes=sum(b.episodes for b in buckets),
+                movies=sum(b.movies for b in buckets),
+            ),
+            buckets=buckets,
+        )
+
+
+def _period_dates(period: WatchPeriod, today: datetime.date) -> list[datetime.date]:
+    """Дни периода, для года — первые числа месяцев; последний — сегодня или текущий месяц."""
+    if period == WatchPeriod.year:
+        # месяцы одним числом, чтобы отнимать через границу года
+        current = today.year * 12 + today.month - 1
+        months = range(current - 11, current + 1)
+        return [datetime.date(m // 12, m % 12 + 1, 1) for m in months]
+    days = PERIOD_DAYS[period]
+    return [today - datetime.timedelta(days=n) for n in reversed(range(days))]
 
 
 def _episode_state(episode: Episode, watched: bool, now: datetime.datetime) -> EpisodeState:

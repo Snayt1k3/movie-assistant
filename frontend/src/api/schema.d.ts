@@ -289,6 +289,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/watch-stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Watch Stats
+         * @description Сколько просмотрено за период и график по дням или месяцам.
+         */
+        get: operations["watch_stats_api_v1_users_me_watch_stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/titles/search": {
         parameters: {
             query?: never;
@@ -698,6 +718,41 @@ export interface components {
          * @enum {string}
          */
         Visibility: "public" | "followers" | "private";
+        /** WatchBucket */
+        WatchBucket: {
+            /** Minutes */
+            minutes: number;
+            /** Episodes */
+            episodes: number;
+            /** Movies */
+            movies: number;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+        };
+        /**
+         * WatchPeriod
+         * @enum {string}
+         */
+        WatchPeriod: "week" | "month" | "year";
+        /** WatchStats */
+        WatchStats: {
+            period: components["schemas"]["WatchPeriod"];
+            total: components["schemas"]["WatchTotals"];
+            /** Buckets */
+            buckets: components["schemas"]["WatchBucket"][];
+        };
+        /** WatchTotals */
+        WatchTotals: {
+            /** Minutes */
+            minutes: number;
+            /** Episodes */
+            episodes: number;
+            /** Movies */
+            movies: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1335,6 +1390,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalendarItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watch_stats_api_v1_users_me_watch_stats_get: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["WatchPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchStats"];
                 };
             };
             /** @description Validation Error */

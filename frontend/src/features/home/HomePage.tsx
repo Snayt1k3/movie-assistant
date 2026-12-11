@@ -11,7 +11,7 @@ import { ContinueRail } from "./ContinueRail";
 import { Hero } from "./Hero";
 import { WeekCalendar } from "./WeekCalendar";
 import { NothingNext, Welcome } from "./Welcome";
-import { addDays, greeting, longDate, todayIn, weekStart } from "./dates";
+import { addDays, greeting, longDate, todayIn, weekStart } from "../../dates";
 import { keepOrder, randomFirst, weekSummary } from "./upNext";
 
 type Ready = {
