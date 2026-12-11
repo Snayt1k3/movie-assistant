@@ -22,8 +22,6 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<AuthPage view="login" />} />
           <Route path="/register" element={<AuthPage view="register" />} />
-          {/* С главной входят без from: сразу в библиотеку, пока главная — заглушка */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route
             path="*"
             element={
@@ -36,7 +34,7 @@ export default function App() {
       return (
         <Routes>
           <Route element={<AppLayout user={session.user} />}>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<HomePage user={session.user} />} />
             <Route path="/library" element={<LibraryPage user={session.user} />} />
             <Route path="/title/:titleId" element={<TitlePage />} />
             <Route path="/u/:ref" element={<ProfilePage />} />
@@ -56,7 +54,7 @@ function returnPath(state: unknown): string {
   if (typeof state === "object" && state !== null && "from" in state) {
     if (typeof state.from === "string") return state.from;
   }
-  return "/library";
+  return "/";
 }
 
 type UnavailableProps = { onRetry: () => void };

@@ -7,6 +7,10 @@ export type LibraryStatus = S["LibraryStatus"];
 export type LibraryUpdate = S["LibraryUpdateIn"];
 export type LibraryPage = S["Page_LibraryItemOut_"];
 
+export type UpNextItem = S["UpNextItem"];
+export type CalendarItem = S["CalendarItem"];
+export type EpisodeState = S["EpisodeState"];
+
 export type TitleCategory = S["TitleCategory"];
 export type TitleFull = S["TitleFull"];
 export type TitlePage = S["TitlePageOut"];

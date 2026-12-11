@@ -620,6 +620,8 @@ export interface components {
         /** UpNextItem */
         UpNextItem: {
             entry: components["schemas"]["LibraryItemOut"];
+            /** Backdrop Path */
+            backdrop_path: string | null;
             episode: components["schemas"]["EpisodeOut"];
             /** Episodes Left */
             episodes_left: number;

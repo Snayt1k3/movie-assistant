@@ -43,6 +43,8 @@ class UpNextParams(BaseModel):
 
 class UpNextItem(BaseModel):
     entry: LibraryItemOut
+    # широкий кадр, в списках библиотеки он не нужен
+    backdrop_path: str | None
     # её отметит «+1 серия»
     episode: EpisodeOut
     # сколько вышедших серий не посмотрено, вместе с этой

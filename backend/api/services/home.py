@@ -28,6 +28,7 @@ class HomeService:
         return [
             UpNextItem(
                 entry=LibraryItemOut.from_entry(row.entry, row.title),
+                backdrop_path=row.title.backdrop_path,
                 episode=EpisodeOut.from_episode(row.episode),
                 episodes_left=row.episodes_left,
                 is_new=row.episode.air_date is not None and row.episode.air_date >= new_since,

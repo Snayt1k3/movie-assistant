@@ -1,0 +1,84 @@
+import { plural } from "../../format";
+
+// Даты здесь — строки «2026-12-11» без времени и пояса: сервер знает только день выхода серии.
+// Такие строки сравниваются обычными < и >.
+
+// Сегодня в поясе пользователя
+export function todayIn(timeZone: string): string {
+  // en-CA пишет дату как 2026-12-11
+  return inZone("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }, timeZone);
+}
+
+export function greeting(timeZone: string): string {
+  const hour = Number(inZone("en-GB", { hour: "2-digit", hourCycle: "h23" }, timeZone));
+  if (hour >= 5 && hour < 12) return "Доброе утро";
+  if (hour >= 12 && hour < 18) return "Добрый день";
+  if (hour >= 18 && hour < 23) return "Добрый вечер";
+  return "Доброй ночи";
+}
+
+function inZone(locale: string, options: Intl.DateTimeFormatOptions, timeZone: string): string {
+  const now = new Date();
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat(locale, options).format(now); // браузер не знает этот пояс
+  }
+}
+
+export function addDays(day: string, n: number): string {
+  const date = toDate(day);
+  date.setUTCDate(date.getUTCDate() + n);
+  return date.toISOString().slice(0, 10);
+}
+
+// Понедельник той же недели
+export function weekStart(day: string): string {
+  const fromMonday = (toDate(day).getUTCDay() + 6) % 7; // getUTCDay: воскресенье — 0
+  return addDays(day, -fromMonday);
+}
+
+export function weekDays(start: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+}
+
+// «Среда, 9 декабря»
+export function longDate(day: string): string {
+  const text = formatDay(day, { weekday: "long", day: "numeric", month: "long" });
+  return text.charAt(0).toLocaleUpperCase("ru") + text.slice(1);
+}
+
+// «Ср»
+export function weekdayShort(day: string): string {
+  return formatDay(day, { weekday: "short" });
+}
+
+export function dayNumber(day: string): number {
+  return toDate(day).getUTCDate();
+}
+
+// «7 – 13 декабря», «28 декабря – 3 января»
+export function weekRange(start: string): string {
+  const end = addDays(start, 6);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  const from = sameMonth
+    ? String(dayNumber(start))
+    : formatDay(start, { day: "numeric", month: "long" });
+  return `${from} – ${formatDay(end, { day: "numeric", month: "long" })}`;
+}
+
+// «сегодня», «вчера», «3 дня назад»
+export function daysAgo(day: string, today: string): string {
+  const days = Math.round((toDate(today).getTime() - toDate(day).getTime()) / 86_400_000);
+  if (days <= 0) return "сегодня";
+  if (days === 1) return "вчера";
+  return `${plural(days, ["день", "дня", "дней"])} назад`;
+}
+
+function toDate(day: string): Date {
+  return new Date(`${day}T00:00:00Z`);
+}
+
+function formatDay(day: string, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("ru", { ...options, timeZone: "UTC" }).format(toDate(day));
+}
