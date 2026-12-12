@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import datetime
 import logging
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -14,10 +15,17 @@ JOBS = {
 
 async def run_scheduler() -> None:
     scheduler = AsyncIOScheduler(timezone="UTC")
+    # каждая задача запускается и сразу при старте: пропущенное за время простоя
+    # планировщик сам не догоняет, а прерванный импорт так продолжится
+    options = {
+        "max_instances": 1,
+        "coalesce": True,
+        "next_run_time": datetime.datetime.now(datetime.UTC),
+    }
     # выгрузка TMDB за прошлый день готова к 8:00 UTC
-    scheduler.add_job(import_tmdb_catalog, "cron", hour=9, max_instances=1, coalesce=True)
+    scheduler.add_job(import_tmdb_catalog, "cron", hour=9, **options)
     # новые серии идущих сериалов должны попадать в календарь без большой задержки
-    scheduler.add_job(sync_tmdb_changes, "cron", hour="*/6", max_instances=1, coalesce=True)
+    scheduler.add_job(sync_tmdb_changes, "cron", hour="*/6", **options)
     scheduler.start()
     await asyncio.Event().wait()
 

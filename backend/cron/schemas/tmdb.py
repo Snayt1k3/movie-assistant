@@ -58,6 +58,7 @@ class Movie(BaseModel):
     runtime: int | None = None
     poster_path: str | None = None
     backdrop_path: str | None = None
+    adult: bool = False
     popularity: float = 0
     vote_average: float = 0
     vote_count: int = 0
@@ -79,6 +80,8 @@ class Tv(BaseModel):
     episode_run_time: list[int] = []
     poster_path: str | None = None
     backdrop_path: str | None = None
+    # в ежедневной выгрузке у сериалов этого признака нет, только в карточке
+    adult: bool = False
     popularity: float = 0
     vote_average: float = 0
     vote_count: int = 0
