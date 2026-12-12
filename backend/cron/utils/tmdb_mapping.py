@@ -41,6 +41,7 @@ def movie_to_title(movie: Movie) -> dict:
         "genres": [g.name for g in movie.genres],
         "countries": [c.iso_3166_1 for c in movie.production_countries],
         "ext_rating": _rating(movie.vote_average, movie.vote_count),
+        "vote_count": movie.vote_count,
         "popularity": movie.popularity,
         "synced_at": _now(),
     }
@@ -63,6 +64,7 @@ def tv_to_title(tv: Tv) -> dict:
         "countries": tv.origin_country,
         "episodes_total": sum(s.episode_count for s in tv.seasons if s.season_number > 0),
         "ext_rating": _rating(tv.vote_average, tv.vote_count),
+        "vote_count": tv.vote_count,
         "popularity": tv.popularity,
         "synced_at": _now(),
     }

@@ -26,11 +26,11 @@ class TMDBCatalogService:
             )
         return {int(ext.split("/", 1)[1]) for ext in external_ids}
 
-    async def movies_without_date(self, since_year: int) -> list[int]:
-        """TMDB id фильмов не старше since_year, у которых не записан день премьеры."""
+    async def ids_without_votes(self, kind: TMDBKind) -> list[int]:
+        """TMDB id тайтлов, у которых число голосов ещё не записано, популярные первыми."""
         async with self.uow_factory() as uow:
-            external_ids = await uow.title_external_ids.list_movies_without_date(
-                TMDB_PROVIDER, since_year
+            external_ids = await uow.title_external_ids.list_without_votes(
+                TMDB_PROVIDER, prefix=f"{kind}/"
             )
         return [int(ext.split("/", 1)[1]) for ext in external_ids]
 

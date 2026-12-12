@@ -2,7 +2,7 @@ import { z } from "zod";
 import { authedRequest, failureMessage, getParsed } from "./authed";
 import { LibraryItemSchema, TitleShortSchema } from "./library";
 import type { ApiResult } from "./result";
-import type { LibraryItem, TitleFull, TitlePage, TitleSearchItem } from "./types";
+import type { CatalogPage, LibraryItem, TitleFull, TitlePage, TitleSearchItem } from "./types";
 
 const SearchSchema = z.array(
   z.object({ title: TitleShortSchema, entry: LibraryItemSchema.nullable() }),
@@ -14,6 +14,27 @@ export const SEARCH_MAX = 100;
 
 export function searchTitles(q: string): Promise<ApiResult<TitleSearchItem[]>> {
   return getParsed(`/api/v1/titles/search?${new URLSearchParams({ q, limit: "8" })}`, SearchSchema);
+}
+
+const CatalogPageSchema = z.object({
+  items: z.array(
+    z.object({
+      title: TitleShortSchema,
+      entry: LibraryItemSchema.nullable(),
+      ext_rating: z.number().nullable(),
+    }),
+  ),
+  has_more: z.boolean(),
+}) satisfies z.ZodType<CatalogPage>;
+
+const CATALOG_LIMIT = 24;
+
+// query — фильтры каталога, см. catalogQuery
+export function getCatalog(query: string, offset: number): Promise<ApiResult<CatalogPage>> {
+  const params = new URLSearchParams(query);
+  params.set("limit", String(CATALOG_LIMIT));
+  params.set("offset", String(offset));
+  return getParsed(`/api/v1/titles?${params}`, CatalogPageSchema);
 }
 
 const TitlePageSchema = z.object({

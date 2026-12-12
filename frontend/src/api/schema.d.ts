@@ -329,6 +329,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalog
+         * @description Каталог с фильтрами. Тайтлы без постера или перевода видны только в поиске по названию.
+         */
+        get: operations["catalog_api_v1_titles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/titles/search": {
         parameters: {
             query?: never;
@@ -390,6 +410,18 @@ export interface components {
             episode: components["schemas"]["EpisodeOut"];
             state: components["schemas"]["EpisodeState"];
         };
+        /** CatalogItem */
+        CatalogItem: {
+            title: components["schemas"]["TitleShort"];
+            entry: components["schemas"]["LibraryItemOut"] | null;
+            /** Ext Rating */
+            ext_rating: number | null;
+        };
+        /**
+         * CatalogSort
+         * @enum {string}
+         */
+        CatalogSort: "popular" | "newest" | "rating";
         /** EpisodeOut */
         EpisodeOut: {
             /** Id */
@@ -410,6 +442,11 @@ export interface components {
          * @enum {string}
          */
         EpisodeState: "upcoming" | "aired" | "watched";
+        /**
+         * Genre
+         * @enum {string}
+         */
+        Genre: "action" | "adventure" | "animation" | "comedy" | "crime" | "detective" | "documentary" | "drama" | "family" | "fantasy" | "history" | "horror" | "music" | "reality" | "romance" | "scifi" | "soap" | "thriller" | "war" | "western";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -467,6 +504,13 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** Page[CatalogItem] */
+        Page_CatalogItem_: {
+            /** Items */
+            items: components["schemas"]["CatalogItem"][];
+            /** Has More */
+            has_more: boolean;
         };
         /** Page[LibraryItemOut] */
         Page_LibraryItemOut_: {
@@ -1483,6 +1527,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WatchStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_api_v1_titles_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                q?: string | null;
+                sort?: components["schemas"]["CatalogSort"];
+                category?: components["schemas"]["TitleCategory"] | null;
+                genre?: components["schemas"]["Genre"][];
+                country?: string | null;
+                year_from?: number | null;
+                year_to?: number | null;
+                rating_from?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CatalogItem_"];
                 };
             };
             /** @description Validation Error */

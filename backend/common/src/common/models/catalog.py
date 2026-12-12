@@ -75,6 +75,8 @@ class Title(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
     countries: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     episodes_total: Mapped[int | None] = mapped_column(SmallInteger)
     ext_rating: Mapped[Decimal | None] = mapped_column(Numeric(3, 1))
+    # сколько голосов у ext_rating; null — тайтл сохранён до появления колонки
+    vote_count: Mapped[int | None]
     popularity: Mapped[float] = mapped_column(server_default="0")
     search_vector: Mapped[str] = mapped_column(
         TSVECTOR, Computed(SEARCH_VECTOR_SQL, persisted=True)

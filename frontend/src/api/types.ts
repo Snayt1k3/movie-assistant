@@ -16,6 +16,11 @@ export type WatchPeriod = S["WatchPeriod"];
 export type WatchBucket = S["WatchBucket"];
 export type WatchStats = S["WatchStats"];
 
+export type CatalogItem = S["CatalogItem"];
+export type CatalogPage = S["Page_CatalogItem_"];
+export type CatalogSort = S["CatalogSort"];
+export type Genre = S["Genre"];
+
 export type TitleCategory = S["TitleCategory"];
 export type TitleFull = S["TitleFull"];
 export type TitlePage = S["TitlePageOut"];

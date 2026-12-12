@@ -185,6 +185,17 @@ export function SearchBox() {
           <p role="status" className={message() === null ? "sr-only" : "p-4 text-sm"}>
             {message() ?? `Найдено: ${items.length}`}
           </p>
+          {items.length > 0 && (
+            <Link
+              to={`/catalog?${new URLSearchParams({ q })}`}
+              onClick={(e) => {
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey) reset();
+              }}
+              className="text-accent hover:text-accent-hover focus-visible:outline-accent border-line bg-raised sticky bottom-0 flex h-12 items-center border-t px-4 text-sm font-bold focus-visible:outline-2 focus-visible:-outline-offset-2"
+            >
+              Все результаты и фильтры
+            </Link>
+          )}
         </div>
       )}
     </div>

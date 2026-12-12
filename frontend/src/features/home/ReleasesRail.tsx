@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { getReleases } from "../../api/home";
 import type { ReleaseItem, Releases } from "../../api/types";
 import { ArrowButton } from "../../components/ArrowButton";
 import { nearDay } from "../../dates";
-import { Poster } from "../title/Poster";
-import { categoryLabels, statusDotClasses, statusLabels } from "../title/labels";
+import { PosterCard } from "../title/PosterCard";
+import { categoryLabels } from "../title/labels";
 
 type Tab = keyof Releases;
 
@@ -92,7 +91,13 @@ export function ReleasesRail({ today }: { today: string }) {
               key={item.title.id}
               className="w-32 shrink-0 snap-start md:w-43 lg:w-[calc((100%-7.5rem)/6)]"
             >
-              <ReleaseCard item={item} today={today} />
+              <PosterCard
+                title={item.title}
+                status={item.library_status}
+                badge={nearDay(item.date, today)}
+                meta={releaseMeta(item)}
+                heading="h3"
+              />
             </li>
           ))}
         </ul>
@@ -101,50 +106,8 @@ export function ReleasesRail({ today }: { today: string }) {
   );
 }
 
-function ReleaseCard({ item, today }: { item: ReleaseItem; today: string }) {
-  const { title, library_status: status } = item;
-
-  return (
-    <article>
-      <div className="rounded-control relative aspect-2/3 overflow-hidden">
-        {/* Для клавиатуры и скринридера ссылка одна — на названии */}
-        <Link
-          to={`/title/${title.id}`}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="block size-full"
-        >
-          <Poster path={title.poster_path} title={title.title_ru} />
-        </Link>
-        {/* Рамка поверх картинки: сама картинка закрыла бы ring контейнера */}
-        <span className="rounded-control pointer-events-none absolute inset-0 ring-1 ring-white/6 ring-inset" />
-        <span className="bg-bg/80 text-text pointer-events-none absolute top-2 left-2 flex h-5.5 items-center rounded-full px-2.25 text-[11px] font-bold tabular-nums md:top-2.5 md:left-2.5">
-          {nearDay(item.date, today)}
-        </span>
-        {status !== null && (
-          <span className="bg-bg/80 text-text pointer-events-none absolute bottom-2 left-2 flex h-5.5 items-center gap-1.5 rounded-full px-2.25 text-[11px] font-bold md:bottom-2.5 md:left-2.5">
-            <span
-              className={`size-1.5 rounded-full ${statusDotClasses[status]}`}
-              aria-hidden="true"
-            />
-            {statusLabels[status]}
-          </span>
-        )}
-      </div>
-
-      <h3 className="text-text mt-2.5 truncate text-[13px] font-bold md:mt-3 md:text-[15px]">
-        <Link
-          to={`/title/${title.id}`}
-          title={title.title_ru} // длинное название обрезается многоточием — полное во всплывающей подсказке
-          className="hover:text-accent focus-visible:outline-accent focus-visible:outline-2"
-        >
-          {title.title_ru}
-        </Link>
-      </h3>
-      <p className="text-subtle mt-0.5 truncate text-xs tabular-nums md:text-[13px]">
-        {categoryLabels[title.category]}
-        {item.season !== null && ` · ${item.season} сезон`}
-      </p>
-    </article>
-  );
+// «Фильм», «Сериал · 2 сезон»
+function releaseMeta({ title, season }: ReleaseItem): string {
+  const category = categoryLabels[title.category];
+  return season === null ? category : `${category} · ${season} сезон`;
 }

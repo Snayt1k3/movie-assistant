@@ -3,9 +3,25 @@ from typing import Annotated
 from deps import OptionalUser, TitleServiceDep
 from exceptions import TitleNotFoundError
 from fastapi import APIRouter, HTTPException, Query, status
-from schemas.title import TitleId, TitlePageOut, TitleSearchItem, TitleSearchParams
+from schemas.pagination import Page
+from schemas.title import (
+    CatalogItem,
+    CatalogParams,
+    TitleId,
+    TitlePageOut,
+    TitleSearchItem,
+    TitleSearchParams,
+)
 
 router = APIRouter(prefix="/titles", tags=["titles"])
+
+
+@router.get("")
+async def catalog(
+    params: Annotated[CatalogParams, Query()], viewer: OptionalUser, titles: TitleServiceDep
+) -> Page[CatalogItem]:
+    """Каталог с фильтрами. Тайтлы без постера или перевода видны только в поиске по названию."""
+    return await titles.catalog(params, viewer)
 
 
 @router.get("/search")

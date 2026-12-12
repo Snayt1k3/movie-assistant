@@ -1,12 +1,14 @@
 import datetime
+import enum
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from sqlalchemy import ColumnElement, and_, exists, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import aliased
 
 from common.models import Episode, Title, TitleExternalId, UserEpisode, UserTitle
-from common.models.enums import LibraryStatus, TitleStatus, TitleType
+from common.models.enums import LibraryStatus, TitleCategory, TitleStatus, TitleType
 from common.repositories.base import SQLAlchemyRepository
 
 UPSERT_CHUNK = 1000
@@ -15,11 +17,41 @@ UPSERT_CHUNK = 1000
 # каждый январь они вытеснили бы из премьер всё остальное
 ENDLESS_GENRES = ["Мыльная опера", "Реалити-шоу", "Ток-шоу", "Новости"]
 
+# Оценка, к которой тянется тайтл с малым числом голосов, и сколько голосов она «весит»
+TYPICAL_RATING = 6.5
+TYPICAL_RATING_VOTES = 200
+
+
+class CatalogSort(enum.StrEnum):
+    popular = "popular"
+    newest = "newest"
+    rating = "rating"
+
+
+@dataclass(frozen=True, slots=True)
+class TitleFilters:
+    """Отбор тайтлов каталога, None и пустые значения ничего не ограничивают."""
+
+    category: TitleCategory | None = None
+    # у тайтла должен быть хотя бы один жанр из каждой группы
+    genres: Sequence[Sequence[str]] = ()
+    country: str | None = None
+    year_from: int | None = None
+    year_to: int | None = None
+    rating_from: float | None = None
+
 
 class TitleRepo(SQLAlchemyRepository[Title]):
     model = Title
 
-    async def search(self, query: str, *, limit: int) -> list[Title]:
+    async def search(
+        self,
+        query: str,
+        *,
+        filters: TitleFilters | None = None,
+        limit: int,
+        offset: int = 0,
+    ) -> list[Title]:
         """
         Поиск по русскому и оригинальному названию.
 
@@ -37,7 +69,8 @@ class TitleRepo(SQLAlchemyRepository[Title]):
                     # query <% name: похоже на часть названия, порог pg_trgm 0.6
                     *(literal(query).op("<%")(name) for name in names),
                     self.model.search_vector.op("@@")(func.websearch_to_tsquery("russian", query)),
-                )
+                ),
+                *_conditions(filters or TitleFilters()),
             )
             # у title_orig бывает null, тогда starts тоже может стать null
             .order_by(
@@ -47,6 +80,31 @@ class TitleRepo(SQLAlchemyRepository[Title]):
                 self.model.id,
             )
             .limit(limit)
+            .offset(offset)
+        )
+        res = await self.session.execute(stmt)
+        return list(res.scalars().all())
+
+    async def list_catalog(
+        self, filters: TitleFilters, *, sort: CatalogSort, limit: int, offset: int
+    ) -> list[Title]:
+        stmt = select(self.model).where(*_conditions(filters), *_showcase_filters())
+        match sort:
+            case CatalogSort.popular:
+                pass
+            case CatalogSort.newest:
+                # анонсы шли бы первыми, хотя смотреть там ещё нечего
+                stmt = stmt.where(
+                    self.model.year <= func.date_part("year", func.now()),
+                    self.model.status != TitleStatus.announced,
+                ).order_by(self.model.year.desc())
+            case CatalogSort.rating:
+                stmt = stmt.where(self.model.ext_rating.is_not(None)).order_by(
+                    _weighted_rating().desc()
+                )
+        # при равенстве — популярные первыми
+        stmt = (
+            stmt.order_by(self.model.popularity.desc(), self.model.id).limit(limit).offset(offset)
         )
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
@@ -98,6 +156,34 @@ class TitleRepo(SQLAlchemyRepository[Title]):
         return list(res.tuples().all())
 
 
+def _conditions(filters: TitleFilters) -> list[ColumnElement[bool]]:
+    conditions = [Title.genres.overlap(list(names)) for names in filters.genres]
+    if filters.category is not None:
+        conditions.append(Title.category == filters.category)
+    if filters.country is not None:
+        conditions.append(Title.countries.contains([filters.country]))
+    if filters.year_from is not None:
+        conditions.append(Title.year >= filters.year_from)
+    if filters.year_to is not None:
+        conditions.append(Title.year <= filters.year_to)
+    if filters.rating_from is not None:
+        conditions.append(Title.ext_rating >= filters.rating_from)
+    return conditions
+
+
+def _weighted_rating() -> ColumnElement[float]:
+    """
+    Оценка с поправкой на число голосов.
+
+    Без неё первыми шли бы тайтлы с 10,0 от трёх зрителей: чем меньше голосов, тем ближе
+    оценка к обычной.
+    """
+    votes = func.coalesce(Title.vote_count, 0)
+    return (votes * Title.ext_rating + TYPICAL_RATING_VOTES * TYPICAL_RATING) / (
+        votes + TYPICAL_RATING_VOTES
+    )
+
+
 def _showcase_filters() -> tuple[ColumnElement[bool], ...]:
     """Что можно показать тем, кто тайтл не искал: есть постер и название можно прочесть."""
     return (
@@ -127,17 +213,17 @@ class TitleExternalIdRepo(SQLAlchemyRepository[TitleExternalId]):
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
 
-    async def list_movies_without_date(self, provider: str, since_year: int) -> list[str]:
-        """Внешние id фильмов не старше since_year, у которых не записан день премьеры."""
+    async def list_without_votes(self, provider: str, prefix: str) -> list[str]:
+        """Внешние id тайтлов, у которых не записано число голосов, популярные первыми."""
         stmt = (
             select(self.model.external_id)
             .join(Title, Title.id == self.model.title_id)
             .where(
                 self.model.provider == provider,
-                Title.type == TitleType.movie,
-                Title.year >= since_year,
-                Title.release_date.is_(None),
+                self.model.external_id.startswith(prefix),
+                Title.vote_count.is_(None),
             )
+            .order_by(Title.popularity.desc())
         )
         res = await self.session.execute(stmt)
         return list(res.scalars().all())

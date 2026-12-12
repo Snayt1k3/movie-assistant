@@ -10,6 +10,16 @@ export const sections: Section[] = [
     icon: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
   },
   {
+    to: "/catalog",
+    label: "Каталог",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="m15.5 8.5-2 5-5 2 2-5z" />
+      </>
+    ),
+  },
+  {
     to: "/library",
     label: "Библиотека",
     icon: (

@@ -5,14 +5,14 @@ import logging
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from jobs.tmdb_changes import sync_tmdb_changes
+from jobs.tmdb_fill import fill_new_columns
 from jobs.tmdb_import import import_tmdb_catalog
-from jobs.tmdb_release_dates import fill_release_dates
 
 JOBS = {
     "import_tmdb": import_tmdb_catalog,
     "sync_tmdb_changes": sync_tmdb_changes,
     # разовая, в расписании её нет
-    "fill_release_dates": fill_release_dates,
+    "fill_new_columns": fill_new_columns,
 }
 
 
