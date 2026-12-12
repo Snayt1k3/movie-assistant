@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getParsed } from "./authed";
 import { LibraryItemSchema, TitleShortSchema } from "./library";
 import type { ApiResult } from "./result";
-import type { CalendarItem, UpNextItem } from "./types";
+import type { CalendarItem, ReleaseItem, Releases, UpNextItem } from "./types";
 
 const EpisodeSchema = z.object({
   id: z.number(),
@@ -42,4 +42,21 @@ export function getCalendar(from: string, to: string): Promise<ApiResult<Calenda
     `/api/v1/users/me/calendar?${new URLSearchParams({ from, to })}`,
     CalendarSchema,
   );
+}
+
+const ReleaseSchema = z.object({
+  title: TitleShortSchema,
+  date: z.string(), // «2026-12-11»
+  season: z.number().nullable(), // у фильма — null
+  library_status: LibraryItemSchema.shape.status.nullable(),
+}) satisfies z.ZodType<ReleaseItem>;
+
+const ReleasesSchema = z.object({
+  recent: z.array(ReleaseSchema),
+  upcoming: z.array(ReleaseSchema),
+}) satisfies z.ZodType<Releases>;
+
+// Популярные премьеры каталога: вышедшие за последний месяц и ближайшие
+export function getReleases(): Promise<ApiResult<Releases>> {
+  return getParsed("/api/v1/users/me/releases", ReleasesSchema);
 }

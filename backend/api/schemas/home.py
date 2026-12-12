@@ -5,6 +5,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from common.models import Episode
+from common.models.enums import LibraryStatus
 from schemas.library import LibraryItemOut, TitleShort
 
 # календарь на месяц — это 6 недель
@@ -81,6 +82,24 @@ class CalendarItem(BaseModel):
     title: TitleShort
     episode: EpisodeOut
     state: EpisodeState
+
+
+class ReleaseItem(BaseModel):
+    """Премьера: фильм или первая серия сезона."""
+
+    title: TitleShort
+    date: datetime.date
+    # у фильма — null
+    season: int | None
+    # статус в библиотеке пользователя; None, если тайтла там нет
+    library_status: LibraryStatus | None
+
+
+class Releases(BaseModel):
+    # уже вышли, последние первыми
+    recent: list[ReleaseItem]
+    # ещё выйдут, ближайшие первыми
+    upcoming: list[ReleaseItem]
 
 
 class WatchPeriod(enum.StrEnum):

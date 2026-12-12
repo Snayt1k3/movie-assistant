@@ -1,14 +1,19 @@
 import datetime
 from collections.abc import Sequence
 
-from sqlalchemy import and_, exists, func, literal, or_, select
+from sqlalchemy import ColumnElement, and_, exists, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import aliased
 
 from common.models import Episode, Title, TitleExternalId, UserEpisode, UserTitle
-from common.models.enums import LibraryStatus
+from common.models.enums import LibraryStatus, TitleStatus, TitleType
 from common.repositories.base import SQLAlchemyRepository
 
 UPSERT_CHUNK = 1000
+
+# Мыльные оперы и шоу выходят без перерыва, и новый «сезон» у них — просто новый год:
+# каждый январь они вытеснили бы из премьер всё остальное
+ENDLESS_GENRES = ["Мыльная опера", "Реалити-шоу", "Ток-шоу", "Новости"]
 
 
 class TitleRepo(SQLAlchemyRepository[Title]):
@@ -46,6 +51,61 @@ class TitleRepo(SQLAlchemyRepository[Title]):
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
 
+    async def list_movie_releases(
+        self, start: datetime.date, end: datetime.date, *, limit: int
+    ) -> list[Title]:
+        """Самые популярные фильмы с премьерой с start по end включительно."""
+        stmt = (
+            select(self.model)
+            .where(
+                self.model.type == TitleType.movie,
+                self.model.release_date.between(start, end),
+                self.model.status != TitleStatus.canceled,
+                *_showcase_filters(),
+            )
+            .order_by(self.model.popularity.desc(), self.model.id)
+            .limit(limit)
+        )
+        res = await self.session.execute(stmt)
+        return list(res.scalars().all())
+
+    async def list_season_premieres(
+        self, start: datetime.datetime, end: datetime.datetime, *, latest: bool, limit: int
+    ) -> list[tuple[Title, Episode]]:
+        """
+        Самые популярные сериалы, у которых с start до end (не включая end) выходит первая
+        серия сезона, вместе с этой серией.
+
+        Если таких сезонов несколько, latest выбирает последний, иначе берётся ближайший.
+        """
+        air_date = Episode.air_date.desc() if latest else Episode.air_date
+        premieres = (
+            select(Episode)
+            .distinct(Episode.title_id)
+            .where(Episode.number == 1, Episode.air_date >= start, Episode.air_date < end)
+            .order_by(Episode.title_id, air_date, Episode.rank)
+            .subquery()
+        )
+        episode = aliased(Episode, premieres)
+        stmt = (
+            select(self.model, episode)
+            .join(episode, episode.title_id == self.model.id)
+            .where(~self.model.genres.overlap(ENDLESS_GENRES), *_showcase_filters())
+            .order_by(self.model.popularity.desc(), self.model.id)
+            .limit(limit)
+        )
+        res = await self.session.execute(stmt)
+        return list(res.tuples().all())
+
+
+def _showcase_filters() -> tuple[ColumnElement[bool], ...]:
+    """Что можно показать тем, кто тайтл не искал: есть постер и название можно прочесть."""
+    return (
+        Title.poster_path.is_not(None),
+        # без перевода название остаётся на языке оригинала, например иероглифами
+        Title.title_ru.regexp_match("[a-zа-яё]", flags="i"),
+    )
+
 
 class TitleExternalIdRepo(SQLAlchemyRepository[TitleExternalId]):
     model = TitleExternalId
@@ -63,6 +123,21 @@ class TitleExternalIdRepo(SQLAlchemyRepository[TitleExternalId]):
         stmt = select(self.model.external_id).where(
             self.model.provider == provider,
             self.model.external_id.startswith(prefix),
+        )
+        res = await self.session.execute(stmt)
+        return list(res.scalars().all())
+
+    async def list_movies_without_date(self, provider: str, since_year: int) -> list[str]:
+        """Внешние id фильмов не старше since_year, у которых не записан день премьеры."""
+        stmt = (
+            select(self.model.external_id)
+            .join(Title, Title.id == self.model.title_id)
+            .where(
+                self.model.provider == provider,
+                Title.type == TitleType.movie,
+                Title.year >= since_year,
+                Title.release_date.is_(None),
+            )
         )
         res = await self.session.execute(stmt)
         return list(res.scalars().all())

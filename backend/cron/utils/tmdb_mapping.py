@@ -31,6 +31,7 @@ def movie_to_title(movie: Movie) -> dict:
         "title_ru": movie.title,
         "title_orig": movie.original_title,
         "year": movie.release_date.year if movie.release_date else None,
+        "release_date": movie.release_date,
         # всё, что ещё не вышло: Rumored, Planned, In Production, Post Production
         "status": MOVIE_STATUSES.get(movie.status or "", TitleStatus.announced),
         "overview": movie.overview or None,

@@ -86,6 +86,14 @@ export function daysAgo(day: string, today: string): string {
   return `${plural(days, ["день", "дня", "дней"])} назад`;
 }
 
+// «сегодня», «завтра», «вчера», «18 дек»
+export function nearDay(day: string, today: string): string {
+  if (day === today) return "сегодня";
+  if (day === addDays(today, 1)) return "завтра";
+  if (day === addDays(today, -1)) return "вчера";
+  return formatDay(day, { day: "numeric", month: "short" }).replace(".", "");
+}
+
 function toDate(day: string): Date {
   return new Date(`${day}T00:00:00Z`);
 }

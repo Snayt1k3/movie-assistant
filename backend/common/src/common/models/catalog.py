@@ -49,6 +49,11 @@ class Title(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
         ),
         Index("ix_titles_popularity", text("popularity desc"), "id"),
         Index("ix_titles_ongoing", "status", postgresql_where=text("status = 'ongoing'")),
+        Index(
+            "ix_titles_release_date",
+            "release_date",
+            postgresql_where=text("release_date is not null"),
+        ),
     )
 
     type: Mapped[TitleType] = mapped_column(title_type_enum)
@@ -57,6 +62,8 @@ class Title(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
     title_orig: Mapped[str | None] = mapped_column(Text)
     slug: Mapped[str | None] = mapped_column(Text, unique=True)
     year: Mapped[int | None] = mapped_column(SmallInteger)
+    # день премьеры фильма; у сериалов пусто, их даты — в сериях
+    release_date: Mapped[datetime.date | None]
     status: Mapped[TitleStatus] = mapped_column(
         title_status_enum, server_default=TitleStatus.released
     )

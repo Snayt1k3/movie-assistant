@@ -289,6 +289,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Releases
+         * @description Популярные премьеры каталога: вышедшие недавно и ближайшие.
+         */
+        get: operations["releases_api_v1_users_me_releases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/watch-stats": {
         parameters: {
             query?: never;
@@ -527,6 +547,28 @@ export interface components {
             password: string;
             /** Display Name */
             display_name: string;
+        };
+        /**
+         * ReleaseItem
+         * @description Премьера: фильм или первая серия сезона.
+         */
+        ReleaseItem: {
+            title: components["schemas"]["TitleShort"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Season */
+            season: number | null;
+            library_status: components["schemas"]["LibraryStatus"] | null;
+        };
+        /** Releases */
+        Releases: {
+            /** Recent */
+            recent: components["schemas"]["ReleaseItem"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["ReleaseItem"][];
         };
         /**
          * TelegramLoginIn
@@ -1399,6 +1441,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    releases_api_v1_users_me_releases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Releases"];
                 };
             };
         };

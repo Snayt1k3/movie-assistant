@@ -9,6 +9,7 @@ import { nextEpisodeNotice } from "../library/nextEpisode";
 import { firstName } from "../profile/tabs";
 import { ContinueRail } from "./ContinueRail";
 import { Hero } from "./Hero";
+import { ReleasesRail } from "./ReleasesRail";
 import { WeekCalendar } from "./WeekCalendar";
 import { NothingNext, Welcome } from "./Welcome";
 import { addDays, greeting, longDate, todayIn, weekStart } from "../../dates";
@@ -118,6 +119,7 @@ export function HomePage({ user }: Props) {
         return (
           <main className="pt-6 pb-16 md:pt-11">
             <Welcome name={name} />
+            <ReleasesRail today={today} />
           </main>
         );
       }
@@ -151,6 +153,7 @@ export function HomePage({ user }: Props) {
             )}
             <ContinueRail items={rest} onNextEpisode={(item) => void handleNextEpisode(item)} />
             <WeekCalendar today={today} items={week} version={version} onRetry={reload} />
+            <ReleasesRail today={today} />
           </main>
           <Notice notice={notice} onHide={() => setNotice(null)} />
         </>

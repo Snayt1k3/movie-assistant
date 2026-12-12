@@ -6,6 +6,8 @@ from schemas.home import (
     CalendarItem,
     EpisodeOut,
     EpisodeState,
+    ReleaseItem,
+    Releases,
     UpNextItem,
     WatchBucket,
     WatchPeriod,
@@ -15,13 +17,21 @@ from schemas.home import (
 from schemas.library import LibraryItemOut, TitleShort
 
 from common.interfaces import AbstractUow
-from common.models import Episode
+from common.models import Episode, Title
 from common.models.enums import LibraryStatus
 
 # сколько дней вышедшая серия считается новой
 NEW_EPISODE_DAYS = 7
 CALENDAR_STATUSES = (LibraryStatus.watching, LibraryStatus.planned)
+# за сколько дней показываем премьеры: вышедшие и будущие
+RECENT_DAYS = 30
+UPCOMING_DAYS = 90
+# фильмов и сериалов поровну: популярность у сериалов выше, и общий список заняли бы они
+RELEASES_PER_TYPE = 10
 PERIOD_DAYS = {WatchPeriod.week: 7, WatchPeriod.month: 30}
+
+# тайтл, день премьеры, номер сезона (у фильма — None)
+type Premiere = tuple[Title, datetime.date, int | None]
 
 
 class HomeService:
@@ -69,6 +79,41 @@ class HomeService:
             for episode, title, watched in rows
         ]
 
+    async def releases(self, user_id: int, timezone: str) -> Releases:
+        """Популярные фильмы и новые сезоны, которые недавно вышли или скоро выйдут."""
+        today = _now().astimezone(ZoneInfo(timezone)).date()
+        async with self.uow() as uow:
+            recent = await _premieres(
+                uow, today - datetime.timedelta(days=RECENT_DAYS), today, latest=True
+            )
+            upcoming = await _premieres(
+                uow,
+                today + datetime.timedelta(days=1),
+                today + datetime.timedelta(days=UPCOMING_DAYS),
+                latest=False,
+            )
+            entries = await uow.user_titles.find_many(
+                user_id=user_id, title_id__in=[title.id for title, _, _ in recent + upcoming]
+            )
+
+        statuses = {entry.title_id: entry.status for entry in entries}
+
+        def items(premieres: list[Premiere]) -> list[ReleaseItem]:
+            return [
+                ReleaseItem(
+                    title=TitleShort.model_validate(title),
+                    date=date,
+                    season=season,
+                    library_status=statuses.get(title.id),
+                )
+                for title, date, season in premieres
+            ]
+
+        return Releases(
+            recent=items(sorted(recent, key=lambda p: p[1], reverse=True)),
+            upcoming=items(sorted(upcoming, key=lambda p: p[1])),
+        )
+
     async def watch_stats(self, user_id: int, timezone: str, period: WatchPeriod) -> WatchStats:
         """Сколько просмотрено за период: всего и по дням, за год — по месяцам."""
         zone = ZoneInfo(timezone)
@@ -99,6 +144,25 @@ class HomeService:
             ),
             buckets=buckets,
         )
+
+
+async def _premieres(
+    uow: AbstractUow, start: datetime.date, end: datetime.date, *, latest: bool
+) -> list[Premiere]:
+    """Премьеры с start по end включительно, самые популярные первыми."""
+    movies = await uow.titles.list_movie_releases(start, end, limit=RELEASES_PER_TYPE)
+    seasons = await uow.titles.list_season_premieres(
+        _midnight(start),
+        _midnight(end + datetime.timedelta(days=1)),
+        latest=latest,
+        limit=RELEASES_PER_TYPE,
+    )
+    premieres: list[Premiere] = [(title, title.release_date, None) for title in movies]
+    premieres += [
+        (title, episode.air_date.astimezone(datetime.UTC).date(), episode.season)
+        for title, episode in seasons
+    ]
+    return sorted(premieres, key=lambda p: p[0].popularity, reverse=True)
 
 
 def _period_dates(period: WatchPeriod, today: datetime.date) -> list[datetime.date]:

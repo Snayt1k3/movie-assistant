@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 from schemas.home import (
     CalendarItem,
     CalendarParams,
+    Releases,
     UpNextItem,
     UpNextParams,
     WatchStats,
@@ -28,6 +29,12 @@ async def calendar(
 ) -> list[CalendarItem]:
     """Выход серий по дням, от ранних к поздним."""
     return await home.calendar(user.id, params.date_from, params.date_to)
+
+
+@router.get("/releases")
+async def releases(user: CurrentUser, home: HomeServiceDep) -> Releases:
+    """Популярные премьеры каталога: вышедшие недавно и ближайшие."""
+    return await home.releases(user.id, user.timezone)
 
 
 @router.get("/watch-stats")

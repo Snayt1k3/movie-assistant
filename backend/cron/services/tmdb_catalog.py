@@ -26,6 +26,14 @@ class TMDBCatalogService:
             )
         return {int(ext.split("/", 1)[1]) for ext in external_ids}
 
+    async def movies_without_date(self, since_year: int) -> list[int]:
+        """TMDB id фильмов не старше since_year, у которых не записан день премьеры."""
+        async with self.uow_factory() as uow:
+            external_ids = await uow.title_external_ids.list_movies_without_date(
+                TMDB_PROVIDER, since_year
+            )
+        return [int(ext.split("/", 1)[1]) for ext in external_ids]
+
     async def save_movie(self, movie: Movie) -> int:
         async with self.uow_factory() as uow:
             return await self._upsert_title(
