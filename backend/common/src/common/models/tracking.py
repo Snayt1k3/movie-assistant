@@ -59,4 +59,5 @@ class UserEpisode(Base):
         ForeignKey("episodes.id", ondelete="CASCADE"), primary_key=True
     )
     title_id: Mapped[int] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
-    watched_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    # null — дата неизвестна: отметка перенесена с другого сайта
+    watched_at: Mapped[datetime.datetime | None] = mapped_column(server_default=func.now())
