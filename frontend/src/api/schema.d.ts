@@ -141,6 +141,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user_ref}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reviews
+         * @description Рецензии пользователя, которые зрителю можно читать, новые первыми.
+         */
+        get: operations["reviews_api_v1_users__user_ref__reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_ref}/followers": {
         parameters: {
             query?: never;
@@ -244,6 +264,27 @@ export interface paths {
         post?: never;
         /** Unmark Last Episode */
         delete: operations["unmark_last_episode_api_v1_users_me_library__title_id__episodes_last_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/reviews/{title_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Review
+         * @description Написать рецензию на тайтл или переписать свою. Оценка сохраняется в библиотеку.
+         */
+        put: operations["put_review_api_v1_users_me_reviews__title_id__put"];
+        post?: never;
+        /** Delete Review */
+        delete: operations["delete_review_api_v1_users_me_reviews__title_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -375,6 +416,26 @@ export interface paths {
         };
         /** Title Page */
         get: operations["title_page_api_v1_titles__title_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/titles/{title_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Title Reviews
+         * @description Рецензии других людей, которые зрителю можно читать, новые первыми.
+         */
+        get: operations["title_reviews_api_v1_titles__title_id__reviews_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -519,6 +580,13 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /** Page[ReviewOut] */
+        Page_ReviewOut_: {
+            /** Items */
+            items: components["schemas"]["ReviewOut"][];
+            /** Has More */
+            has_more: boolean;
+        };
         /** Page[UserShort] */
         Page_UserShort_: {
             /** Items */
@@ -614,6 +682,46 @@ export interface components {
             /** Upcoming */
             upcoming: components["schemas"]["ReleaseItem"][];
         };
+        /** ReviewOut */
+        ReviewOut: {
+            /** Id */
+            id: number;
+            author: components["schemas"]["UserShort"];
+            title: components["schemas"]["TitleShort"];
+            /** Body */
+            body: string;
+            /** Has Spoilers */
+            has_spoilers: boolean;
+            visibility: components["schemas"]["Visibility"];
+            /** Rating */
+            rating: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+        };
+        /** ReviewPutIn */
+        ReviewPutIn: {
+            /** Body */
+            body: string;
+            /**
+             * Has Spoilers
+             * @default false
+             */
+            has_spoilers: boolean;
+            /** @default public */
+            visibility: components["schemas"]["Visibility"];
+            /** Rating */
+            rating?: number | null;
+        };
+        /** ReviewSavedOut */
+        ReviewSavedOut: {
+            review: components["schemas"]["ReviewOut"];
+            entry: components["schemas"]["LibraryItemOut"] | null;
+        };
         /**
          * TelegramLoginIn
          * @description Данные Telegram Login Widget как есть.
@@ -673,6 +781,7 @@ export interface components {
         TitlePageOut: {
             title: components["schemas"]["TitleFull"];
             entry: components["schemas"]["LibraryItemOut"] | null;
+            review: components["schemas"]["ReviewOut"] | null;
         };
         /** TitleSearchItem */
         TitleSearchItem: {
@@ -1139,6 +1248,40 @@ export interface operations {
             };
         };
     };
+    reviews_api_v1_users__user_ref__reviews_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                user_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReviewOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     followers_api_v1_users__user_ref__followers_get: {
         parameters: {
             query?: {
@@ -1426,6 +1569,70 @@ export interface operations {
             };
         };
     };
+    put_review_api_v1_users_me_reviews__title_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewPutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_review_api_v1_users_me_reviews__title_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     up_next_api_v1_users_me_up_next_get: {
         parameters: {
             query?: {
@@ -1630,6 +1837,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TitlePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    title_reviews_api_v1_titles__title_id__reviews_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReviewOut_"];
                 };
             };
             /** @description Validation Error */

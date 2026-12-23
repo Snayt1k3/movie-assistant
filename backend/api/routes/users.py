@@ -10,6 +10,7 @@ from exceptions import (
 from fastapi import APIRouter, HTTPException, Query, status
 from schemas.library import LibraryItemOut, LibraryParams
 from schemas.pagination import Page, PageParams
+from schemas.review import ReviewOut
 from schemas.user import ProfileOut, UserOut, UserRef, UserShort, UserUpdateIn
 
 router = APIRouter(prefix="/users", tags=["users"])
@@ -46,6 +47,22 @@ async def library(
 ) -> Page[LibraryItemOut]:
     try:
         return await users.library(user_ref, viewer, params)
+    except UserNotFoundError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found") from e
+    except ProfileHiddenError as e:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Profile is hidden") from e
+
+
+@router.get("/{user_ref}/reviews")
+async def reviews(
+    user_ref: UserRef,
+    params: Annotated[PageParams, Query()],
+    viewer: OptionalUser,
+    users: UserServiceDep,
+) -> Page[ReviewOut]:
+    """Рецензии пользователя, которые зрителю можно читать, новые первыми."""
+    try:
+        return await users.reviews(user_ref, viewer, params)
     except UserNotFoundError as e:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found") from e
     except ProfileHiddenError as e:

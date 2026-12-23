@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from deps import OptionalUser, TitleServiceDep
+from deps import OptionalUser, ReviewServiceDep, TitleServiceDep
 from exceptions import TitleNotFoundError
 from fastapi import APIRouter, HTTPException, Query, status
-from schemas.pagination import Page
+from schemas.pagination import Page, PageParams
+from schemas.review import ReviewOut
 from schemas.title import (
     CatalogItem,
     CatalogParams,
@@ -37,5 +38,19 @@ async def title_page(
 ) -> TitlePageOut:
     try:
         return await titles.get_page(title_id, viewer)
+    except TitleNotFoundError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Title not found") from e
+
+
+@router.get("/{title_id}/reviews")
+async def title_reviews(
+    title_id: TitleId,
+    params: Annotated[PageParams, Query()],
+    viewer: OptionalUser,
+    reviews: ReviewServiceDep,
+) -> Page[ReviewOut]:
+    """Рецензии других людей, которые зрителю можно читать, новые первыми."""
+    try:
+        return await reviews.list_for_title(title_id, viewer, params)
     except TitleNotFoundError as e:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Title not found") from e

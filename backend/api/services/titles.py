@@ -3,6 +3,7 @@ from collections.abc import Callable
 from exceptions import TitleNotFoundError
 from schemas.library import LibraryItemOut, TitleShort
 from schemas.pagination import Page
+from schemas.review import ReviewOut
 from schemas.title import (
     CatalogItem,
     CatalogParams,
@@ -72,13 +73,15 @@ class TitleService:
             title = await uow.titles.find_one(id=title_id)
             if title is None:
                 raise TitleNotFoundError
-            entry = None
+            entry = review = None
             if viewer is not None:
                 entry = await uow.user_titles.find_one(user_id=viewer.id, title_id=title_id)
+                review = await uow.reviews.find_row(viewer.id, title_id)
 
         return TitlePageOut(
             title=TitleFull.model_validate(title),
             entry=LibraryItemOut.from_entry(entry, title) if entry else None,
+            review=ReviewOut.from_row(review) if review else None,
         )
 
 

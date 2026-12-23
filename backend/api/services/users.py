@@ -9,6 +9,7 @@ from exceptions import (
 )
 from schemas.library import LibraryItemOut, LibraryParams
 from schemas.pagination import Page, PageParams
+from schemas.review import ReviewOut
 from schemas.user import ProfileOut, ProfileStats, UserShort
 from sqlalchemy.exc import IntegrityError
 
@@ -115,6 +116,18 @@ class UserService:
 
         return self._users_page(users, params.limit)
 
+    async def reviews(self, ref: str, viewer: User | None, params: PageParams) -> Page[ReviewOut]:
+        async with self.uow() as uow:
+            owner, relation = await self._visible(uow, ref, viewer)
+            rows = await uow.reviews.list_for_user(
+                owner.id, relation.audience, limit=params.limit + 1, offset=params.offset
+            )
+
+        return Page(
+            items=[ReviewOut.from_row(row) for row in rows[: params.limit]],
+            has_more=len(rows) > params.limit,
+        )
+
     async def follow(self, follower: User, ref: str) -> None:
         async with self.uow() as uow:
             followee = await self._resolve(uow, ref)
@@ -139,13 +152,20 @@ class UserService:
         return user
 
     async def _visible_owner(self, uow: AbstractUow, ref: str, viewer: User | None) -> User:
+        owner, _ = await self._visible(uow, ref, viewer)
+        return owner
+
+    async def _visible(
+        self, uow: AbstractUow, ref: str, viewer: User | None
+    ) -> tuple[User, Relation]:
+        """Владелец профиля и его отношение к зрителю; скрытый профиль — ошибка."""
         owner = await self._resolve(uow, ref)
         relation = await self._relation(uow, owner, viewer)
 
         if owner.profile_visibility not in relation.audience:
             raise ProfileHiddenError
 
-        return owner
+        return owner, relation
 
     async def _relation(self, uow: AbstractUow, owner: User, viewer: User | None) -> Relation:
         if viewer is None:

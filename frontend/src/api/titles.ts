@@ -2,7 +2,15 @@ import { z } from "zod";
 import { authedRequest, failureMessage, getParsed } from "./authed";
 import { LibraryItemSchema, TitleShortSchema } from "./library";
 import type { ApiResult } from "./result";
-import type { CatalogPage, LibraryItem, TitleFull, TitlePage, TitleSearchItem } from "./types";
+import { ReviewSchema } from "./reviews";
+import type {
+  CatalogPage,
+  LibraryItem,
+  Review,
+  TitleFull,
+  TitlePage,
+  TitleSearchItem,
+} from "./types";
 
 const SearchSchema = z.array(
   z.object({ title: TitleShortSchema, entry: LibraryItemSchema.nullable() }),
@@ -46,10 +54,11 @@ const TitlePageSchema = z.object({
     ext_rating: z.number().nullable(),
   }),
   entry: LibraryItemSchema.nullable(),
+  review: ReviewSchema.nullable(), // своя рецензия
 }) satisfies z.ZodType<TitlePage>;
 
 export type TitleResult =
-  | { kind: "ok"; title: TitleFull; entry: LibraryItem | null }
+  | { kind: "ok"; title: TitleFull; entry: LibraryItem | null; review: Review | null }
   | { kind: "not_found" }
   | { kind: "error"; message: string };
 

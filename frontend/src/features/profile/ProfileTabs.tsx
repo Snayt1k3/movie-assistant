@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { formatNumber } from "../../format";
 import { LibraryGrid } from "../library/LibraryGrid";
 import { LibraryTabs } from "../library/LibraryTabs";
+import { ReviewList } from "../review/ReviewList";
 import { focusSearch } from "../search/focusSearch";
 import {
   chipHref,
@@ -129,13 +130,32 @@ function TabContent(props: ContentProps) {
         </>
       );
     }
-    case "reviews":
-      return (
+    case "reviews": {
+      const empty = profile.is_me ? (
         <EmptyCard
-          title="Рецензий пока нет"
-          text="Скоро здесь можно будет делиться мнением о просмотренном."
+          title="Ещё ни одной рецензии"
+          text="Откройте фильм или сериал, который недавно посмотрели, — кнопка «Написать рецензию» под описанием."
+        >
+          <div className="mt-2 w-full max-w-70">
+            <Button type="button" onClick={focusSearch}>
+              Найти тайтл
+            </Button>
+          </div>
+        </EmptyCard>
+      ) : (
+        <EmptyCard title="Рецензий пока нет" text="Здесь появятся рецензии этого человека." />
+      );
+      if (stats.reviews === 0) return empty;
+      return (
+        <ReviewList
+          source={{ kind: "user", userRef }}
+          heading="title"
+          editable={editable}
+          empty={empty}
+          onChanged={onChanged}
         />
       );
+    }
     case "collections":
       return (
         <EmptyCard

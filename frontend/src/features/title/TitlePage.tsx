@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { addEntry, markNextEpisode } from "../../api/library";
 import { getTitle } from "../../api/titles";
-import type { LibraryItem, TitleFull } from "../../api/types";
+import type { LibraryItem, Review, TitleFull } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
 import { EntryDialog } from "../library/EntryDialog";
+import { TitleReviews } from "../review/TitleReviews";
 import { Poster } from "./Poster";
 import { nextEpisodeNotice } from "../library/nextEpisode";
 import { categoryLabels, episodesLabel, statusLabels } from "./labels";
@@ -22,7 +23,7 @@ type State =
   | { kind: "loading" }
   | { kind: "not_found" }
   | { kind: "error" }
-  | { kind: "ready"; title: TitleFull; entry: LibraryItem | null };
+  | { kind: "ready"; title: TitleFull; entry: LibraryItem | null; review: Review | null };
 
 type ViewProps = { titleId: string };
 
@@ -38,7 +39,9 @@ function TitleView({ titleId }: ViewProps) {
     getTitle(titleId).then((r) => {
       if (cancelled) return;
       if (r.kind === "error") console.error(r.message);
-      setState(r.kind === "ok" ? { kind: "ready", title: r.title, entry: r.entry } : r);
+      setState(
+        r.kind === "ok" ? { kind: "ready", title: r.title, entry: r.entry, review: r.review } : r,
+      );
     });
     return () => {
       cancelled = true;
@@ -47,6 +50,10 @@ function TitleView({ titleId }: ViewProps) {
 
   function setEntry(entry: LibraryItem | null) {
     setState((prev) => (prev.kind === "ready" ? { ...prev, entry } : prev));
+  }
+
+  function setReview(review: Review | null) {
+    setState((prev) => (prev.kind === "ready" ? { ...prev, review } : prev));
   }
 
   async function handleAdd(title: TitleFull) {
@@ -109,7 +116,7 @@ function TitleView({ titleId }: ViewProps) {
         </main>
       );
     case "ready": {
-      const { title, entry } = state;
+      const { title, entry, review } = state;
       return (
         <main className="pt-6 pb-16">
           {title.backdrop_path !== null && <Backdrop path={title.backdrop_path} />}
@@ -157,6 +164,21 @@ function TitleView({ titleId }: ViewProps) {
               </p>
             </div>
           </div>
+
+          <TitleReviews
+            title={title}
+            review={review}
+            entry={entry}
+            onSaved={(saved) => {
+              setReview(saved.review);
+              setEntry(saved.entry); // оценка могла поменяться, а тайтл — добавиться
+              setNotice({ text: "Рецензия опубликована" });
+            }}
+            onDeleted={() => {
+              setReview(null);
+              setNotice({ text: "Рецензия удалена" });
+            }}
+          />
 
           {editing && entry !== null && (
             <EntryDialog

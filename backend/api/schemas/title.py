@@ -8,6 +8,7 @@ from common.models.enums import TitleCategory
 from common.repositories.catalog import CatalogSort
 from schemas.library import LibraryItemOut, TitleShort
 from schemas.pagination import PageParams
+from schemas.review import ReviewOut
 
 # верхняя граница — bigint в базе
 TitleId = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -65,3 +66,5 @@ class TitlePageOut(BaseModel):
     title: TitleFull
     # запись в библиотеке зрителя, как в TitleSearchItem
     entry: LibraryItemOut | None
+    # рецензия зрителя; чужие — GET /titles/{id}/reviews
+    review: ReviewOut | None

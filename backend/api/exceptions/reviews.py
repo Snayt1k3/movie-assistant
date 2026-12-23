@@ -1,0 +1,2 @@
+class ReviewNotFoundError(Exception):
+    pass

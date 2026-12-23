@@ -26,6 +26,11 @@ export type TitleFull = S["TitleFull"];
 export type TitlePage = S["TitlePageOut"];
 export type TitleSearchItem = S["TitleSearchItem"];
 
+export type Review = S["ReviewOut"];
+export type ReviewPut = S["ReviewPutIn"];
+export type ReviewSaved = S["ReviewSavedOut"];
+export type ReviewPage = S["Page_ReviewOut_"];
+
 export type User = S["UserOut"];
 export type UserShort = S["UserShort"];
 export type UserUpdate = S["UserUpdateIn"];
