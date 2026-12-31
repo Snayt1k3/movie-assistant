@@ -42,10 +42,10 @@ export function SessionProvider({ children }: Props) {
     };
   }, []);
 
-  function reload() {
+  async function reload() {
     // После входа остаёмся на форме, пока грузится пользователь; с экрана ошибки уходим в ожидание.
     setSession((prev) => (prev.kind === "unavailable" ? { kind: "checking" } : prev));
-    loadSession().then(setSession);
+    setSession(await loadSession());
   }
 
   function setUser(user: User) {

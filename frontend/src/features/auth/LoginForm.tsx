@@ -5,7 +5,7 @@ import type { FieldErrors } from "../../api/auth";
 import type { LoginIn } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
-import { fieldErrorLabel, fieldLabels } from "./labels";
+import { fieldErrorLabel, fieldLabels, rateLimitLabel } from "./labels";
 import { LoginSchema, toFieldErrors } from "./schema";
 
 type Status =
@@ -13,6 +13,7 @@ type Status =
   | { kind: "submitting" }
   | { kind: "invalid"; fields: FieldErrors }
   | { kind: "bad_credentials" }
+  | { kind: "rate_limited"; retryAfterSec: number | null }
   | { kind: "failed" };
 
 type Props = { onSuccess: () => void };
@@ -46,6 +47,9 @@ export function LoginForm({ onSuccess }: Props) {
         return;
       case "bad_credentials":
         setStatus({ kind: "bad_credentials" });
+        return;
+      case "rate_limited":
+        setStatus(r);
         return;
       case "unavailable":
         console.error(r.message); // подробности — для разработчика, не для пользователя
@@ -85,6 +89,12 @@ export function LoginForm({ onSuccess }: Props) {
       {status.kind === "bad_credentials" && (
         <p role="alert" className="text-danger text-sm">
           Неверный email или пароль
+        </p>
+      )}
+
+      {status.kind === "rate_limited" && (
+        <p role="alert" className="text-danger text-sm">
+          {rateLimitLabel(status.retryAfterSec)}
         </p>
       )}
 

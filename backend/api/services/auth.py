@@ -3,11 +3,15 @@ import uuid
 from collections.abc import Callable
 
 from config import Settings
-from exceptions import AuthError, EmailTakenError, InvalidAccessTokenError
-from schemas.auth import TelegramLoginIn, TokenPair
+from exceptions import (
+    AuthError,
+    EmailTakenError,
+    InvalidAccessTokenError,
+    InvalidEmailTokenError,
+)
+from schemas.auth import TokenPair
 from sqlalchemy.exc import IntegrityError
 from utils import security
-from utils.telegram import verify_login_widget
 
 from common.interfaces import AbstractUow
 from common.models import RefreshToken, User
@@ -40,30 +44,34 @@ class AuthService:
     async def login(self, email: str, password: str, user_agent: str | None) -> TokenPair:
         async with self.uow() as uow:
             user = await uow.users.find_one(email=email)
-            password_hash = user.password_hash if user and user.password_hash else self._dummy_hash
+            password_hash = user.password_hash if user else self._dummy_hash
             password_ok = security.verify_password(password, password_hash)
-            if not user or not user.password_hash or not password_ok or user.deleted_at:
+            if not user or not password_ok or user.deleted_at:
                 raise AuthError
             return await self._issue_tokens(uow, user.id, user_agent)
 
-    async def telegram_login(self, data: TelegramLoginIn, user_agent: str | None) -> TokenPair:
-        """Войти через Telegram Login Widget, при первом входе завести пользователя."""
-        if not verify_login_widget(data.model_dump(), self.settings.bot_token):
-            raise AuthError
-        signed_at = datetime.datetime.fromtimestamp(data.auth_date, datetime.UTC)
-        if datetime.datetime.now(datetime.UTC) - signed_at > self.settings.telegram_auth_max_age:
-            raise AuthError
-
+    async def reset_password(
+        self, user_id: int, password: str, user_agent: str | None
+    ) -> TokenPair:
+        """
+        Задать новый пароль и войти. Остальные сессии отзываются: пароль могли сбросить
+        как раз потому, что его узнал кто-то ещё.
+        """
+        now = datetime.datetime.now(datetime.UTC)
         async with self.uow() as uow:
-            user = await uow.users.find_one(telegram_id=data.id)
+            user = await uow.users.find_one(id=user_id, deleted_at=None)
             if user is None:
-                display_name = " ".join(filter(None, [data.first_name, data.last_name]))
-                user = await uow.users.add_one(
-                    telegram_id=data.id, display_name=display_name, avatar_url=data.photo_url
-                )
-            elif user.deleted_at:
-                raise AuthError
-            return await self._issue_tokens(uow, user.id, user_agent)
+                raise InvalidEmailTokenError
+            await uow.users.update_one(
+                user_id,
+                password_hash=security.hash_password(password),
+                # ссылка пришла на почту, значит, адрес принадлежит пользователю
+                email_verified_at=user.email_verified_at or now,
+            )
+            await uow.refresh_tokens.update_many(
+                {"user_id": user_id, "revoked_at": None}, revoked_at=now
+            )
+            return await self._issue_tokens(uow, user_id, user_agent)
 
     async def refresh(self, refresh_token: str, user_agent: str | None) -> TokenPair:
         """

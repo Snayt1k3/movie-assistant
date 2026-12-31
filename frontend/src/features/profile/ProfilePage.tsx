@@ -6,12 +6,14 @@ import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
 import { useSession } from "../auth/session";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { EditProfileDialog } from "./EditProfileDialog";
 import type { EditField } from "./editProfile";
 import { FollowButton } from "./FollowButton";
 import { ProfileHeader } from "./ProfileHeader";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileTabs } from "./ProfileTabs";
+import { VerifyEmailPrompt } from "./VerifyEmailPrompt";
 import { WatchStats } from "./WatchStats";
 import { WatchingRail } from "./WatchingRail";
 import { profilePath } from "./paths";
@@ -47,6 +49,7 @@ function ProfileView({ userRef, notify }: ViewProps) {
   const [version, setVersion] = useState(0); // библиотека изменилась: перечитать ряд «Смотрю»
   const [gridVersion, setGridVersion] = useState(0); // …и сетку, если изменение пришло из ряда
   const [editing, setEditing] = useState<EditField | null>(null); // открыто окно — с какого поля
+  const [deleting, setDeleting] = useState(false); // открыто окно удаления аккаунта
 
   useEffect(() => {
     let cancelled = false;
@@ -114,8 +117,12 @@ function ProfileView({ userRef, notify }: ViewProps) {
               onChanged={refresh}
               me={me}
               onEdit={() => setEditing("display_name")}
+              onDelete={() => setDeleting(true)}
               notify={notify}
             />
+            {me !== null && me.email_verified_at === null && (
+              <VerifyEmailPrompt email={me.email} notify={notify} />
+            )}
             {me !== null && me.username === null && (
               <UsernamePrompt onChoose={() => setEditing("username")} />
             )}
@@ -156,6 +163,7 @@ function ProfileView({ userRef, notify }: ViewProps) {
               onClose={() => setEditing(null)}
             />
           )}
+          {me !== null && deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
         </>
       );
     }
@@ -166,7 +174,7 @@ function ProfileView({ userRef, notify }: ViewProps) {
   }
 }
 
-// У пользователя из Telegram может не быть @имени: профиль открывается только по номеру
+// При регистрации @имя не спрашиваем: пока его нет, профиль открывается только по номеру
 function UsernamePrompt({ onChoose }: { onChoose: () => void }) {
   return (
     <section className="bg-surface rounded-card mb-5 flex flex-col items-start gap-4 p-5 ring-1 ring-white/6 ring-inset sm:flex-row sm:items-center sm:gap-5 sm:px-6 lg:mb-8">

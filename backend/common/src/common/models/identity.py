@@ -1,7 +1,7 @@
 import datetime
 import uuid
 
-from sqlalchemy import BigInteger, ForeignKey, Index, LargeBinary, Text, UniqueConstraint, text
+from sqlalchemy import ForeignKey, Index, LargeBinary, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import CITEXT, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,10 +12,11 @@ from common.models.enums import Visibility, visibility_enum
 class User(IdMixin, CreatedAtMixin, Base):
     __tablename__ = "users"
 
-    telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     username: Mapped[str | None] = mapped_column(CITEXT, unique=True)
-    email: Mapped[str | None] = mapped_column(CITEXT, unique=True)
-    password_hash: Mapped[str | None] = mapped_column(Text)
+    email: Mapped[str] = mapped_column(CITEXT, unique=True)
+    # null — владение адресом не подтверждено
+    email_verified_at: Mapped[datetime.datetime | None]
+    password_hash: Mapped[str] = mapped_column(Text)
     display_name: Mapped[str] = mapped_column(Text)
     avatar_url: Mapped[str | None] = mapped_column(Text)
     locale: Mapped[str] = mapped_column(Text, server_default="ru")

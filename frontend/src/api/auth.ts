@@ -86,6 +86,7 @@ export type FieldErrors = Partial<Record<RegisterField, string>>;
 export type RegisterResult =
   | { kind: "ok" }
   | { kind: "invalid"; fields: FieldErrors }
+  | { kind: "rate_limited"; retryAfterSec: number | null }
   | { kind: "unavailable"; message: string };
 
 const ValidationErrorSchema = z.object({
@@ -111,6 +112,9 @@ export async function register(body: RegisterIn): Promise<RegisterResult> {
     case "http_error":
       if (r.status === 409) return { kind: "invalid", fields: { email: "email_taken" } };
       if (r.status === 422) return parseValidation(r.body);
+      if (r.status === 429) {
+        return { kind: "rate_limited", retryAfterSec: r.retryAfterSec ?? null };
+      }
       return { kind: "unavailable", message: `HTTP ${r.status}` };
     default: {
       const _exhaustive: never = r;
@@ -138,7 +142,7 @@ function parseValidation(body: unknown): RegisterResult {
 }
 
 // true — токены сохранены; false — ответ не прошёл схему (залогировано)
-function storeTokens(data: unknown): boolean {
+export function storeTokens(data: unknown): boolean {
   const parsed = TokenPairSchema.safeParse(data);
   if (!parsed.success) {
     console.error(parsed.error);
@@ -151,7 +155,10 @@ function storeTokens(data: unknown): boolean {
 // ─── login ───
 
 export type LoginResult =
-  { kind: "ok" } | { kind: "bad_credentials" } | { kind: "unavailable"; message: string };
+  | { kind: "ok" }
+  | { kind: "bad_credentials" }
+  | { kind: "rate_limited"; retryAfterSec: number | null }
+  | { kind: "unavailable"; message: string };
 
 export async function login(body: LoginIn): Promise<LoginResult> {
   const r = await request("POST", "/api/v1/auth/login", body);
@@ -164,6 +171,9 @@ export async function login(body: LoginIn): Promise<LoginResult> {
         : { kind: "unavailable", message: "bad token response" };
     case "http_error":
       if (r.status === 401) return { kind: "bad_credentials" };
+      if (r.status === 429) {
+        return { kind: "rate_limited", retryAfterSec: r.retryAfterSec ?? null };
+      }
       return { kind: "unavailable", message: `HTTP ${r.status}` };
     default: {
       const _exhaustive: never = r;

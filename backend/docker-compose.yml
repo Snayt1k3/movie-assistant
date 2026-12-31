@@ -10,6 +10,11 @@ services:
   api:
     build: { context: ., dockerfile: api/Dockerfile }
     env_file: .env
+    environment:
+      # пока почтовый сервис в .env не указан, письма ловит mailpit: http://localhost:8025
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
     ports: ["8000:8000"]
     depends_on:
       migrate: { condition: service_completed_successfully }
@@ -38,6 +43,10 @@ services:
   redis:
     image: redis:7
     ports: ["6379:6379"]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
 
 volumes:
   pgdata:

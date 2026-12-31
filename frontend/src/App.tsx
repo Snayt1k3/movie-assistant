@@ -17,12 +17,15 @@ export default function App() {
     case "checking":
       return null; // доли секунды: пустой фон лучше, чем мелькнувшая форма входа
     case "unavailable":
-      return <Unavailable onRetry={reload} />;
+      return <Unavailable onRetry={() => void reload()} />;
     case "guest":
       return (
         <Routes>
           <Route path="/login" element={<AuthPage view="login" />} />
           <Route path="/register" element={<AuthPage view="register" />} />
+          <Route path="/forgot-password" element={<AuthPage view="forgot" />} />
+          <Route path="/reset-password" element={<AuthPage view="reset" />} />
+          <Route path="/verify-email" element={<AuthPage view="verify" />} />
           <Route
             path="*"
             element={
@@ -41,6 +44,10 @@ export default function App() {
             <Route path="/title/:titleId" element={<TitlePage />} />
             <Route path="/u/:ref" element={<ProfilePage />} />
           </Route>
+          {/* Ссылку из письма могли открыть, не выходя из аккаунта */}
+          <Route path="/forgot-password" element={<AuthPage view="forgot" />} />
+          <Route path="/reset-password" element={<AuthPage view="reset" />} />
+          <Route path="/verify-email" element={<AuthPage view="verify" />} />
           <Route path="*" element={<Navigate to={returnPath(location.state)} replace />} />
         </Routes>
       );

@@ -1,9 +1,16 @@
+from typing import Annotated
+
 from pydantic import BaseModel, EmailStr, Field
+
+# правила для нового пароля
+NewPassword = Annotated[str, Field(min_length=8, max_length=128)]
+# токен из ссылки в письме
+EmailToken = Annotated[str, Field(min_length=1, max_length=128)]
 
 
 class RegisterIn(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: NewPassword
     display_name: str = Field(min_length=1, max_length=64)
 
 
@@ -12,20 +19,21 @@ class LoginIn(BaseModel):
     password: str
 
 
-class TelegramLoginIn(BaseModel):
-    """Данные Telegram Login Widget как есть."""
-
-    id: int
-    first_name: str
-    last_name: str | None = None
-    username: str | None = None
-    photo_url: str | None = None
-    auth_date: int
-    hash: str
-
-
 class RefreshIn(BaseModel):
     refresh_token: str
+
+
+class ForgotPasswordIn(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordIn(BaseModel):
+    token: EmailToken
+    password: NewPassword
+
+
+class VerifyEmailIn(BaseModel):
+    token: EmailToken
 
 
 class TokenPair(BaseModel):

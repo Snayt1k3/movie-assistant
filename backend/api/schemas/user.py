@@ -23,8 +23,9 @@ class UserOut(BaseModel):
 
     id: int
     username: str | None
-    email: str | None
-    telegram_id: int | None
+    email: str
+    # null — почта не подтверждена
+    email_verified_at: datetime.datetime | None
     display_name: str
     avatar_url: str | None
     locale: str
@@ -73,6 +74,10 @@ class UserUpdateIn(BaseModel):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
         return self
+
+
+class AccountDeleteIn(BaseModel):
+    password: str = Field(max_length=128)
 
 
 class ProfileStats(BaseModel):

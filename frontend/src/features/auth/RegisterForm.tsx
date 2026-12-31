@@ -5,13 +5,14 @@ import type { FieldErrors } from "../../api/auth";
 import type { RegisterIn } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Field } from "../../components/Field";
-import { fieldErrorLabel, fieldLabels } from "./labels";
+import { fieldErrorLabel, fieldLabels, rateLimitLabel } from "./labels";
 import { RegisterSchema, toFieldErrors } from "./schema";
 
 type Status =
   | { kind: "idle" }
   | { kind: "submitting" }
   | { kind: "invalid"; fields: FieldErrors }
+  | { kind: "rate_limited"; retryAfterSec: number | null }
   | { kind: "failed" };
 
 type Props = { onSuccess: () => void };
@@ -44,6 +45,9 @@ export function RegisterForm({ onSuccess }: Props) {
         return;
       case "invalid":
         setStatus({ kind: "invalid", fields: r.fields });
+        return;
+      case "rate_limited":
+        setStatus(r);
         return;
       case "unavailable":
         console.error(r.message); // подробности — для разработчика, не для пользователя
@@ -89,6 +93,12 @@ export function RegisterForm({ onSuccess }: Props) {
         hint="Минимум 8 символов"
         error={fieldErrorLabel("password", errors.password)}
       />
+
+      {status.kind === "rate_limited" && (
+        <p role="alert" className="text-danger text-sm">
+          {rateLimitLabel(status.retryAfterSec)}
+        </p>
+      )}
 
       {status.kind === "failed" && (
         <p role="alert" className="text-danger text-sm">

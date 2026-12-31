@@ -1,15 +1,26 @@
-import { Link, useLocation } from "react-router";
+import type { ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Logo } from "../../components/Logo";
+import { ForgotPasswordForm } from "./ForgotPasswordForm";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
+import { ResetPasswordForm } from "./ResetPasswordForm";
 import { useSession } from "./session";
+import { VerifyEmail } from "./VerifyEmail";
 
-type Props = { view: "login" | "register" };
+type View = "login" | "register" | "forgot" | "reset" | "verify";
+
+type Props = { view: View };
+
+const titles: Record<View, string> = {
+  login: "Вход",
+  register: "Регистрация",
+  forgot: "Забыли пароль?",
+  reset: "Новый пароль",
+  verify: "Подтверждение почты",
+};
 
 export function AuthPage({ view }: Props) {
-  // После входа reload() загружает пользователя, и App сам переключается на библиотеку.
-  const { reload } = useSession();
-
   return (
     <div className="mx-auto flex min-h-dvh max-w-295 flex-col px-5 sm:px-14">
       <header className="flex h-21 shrink-0 items-center">
@@ -20,24 +31,69 @@ export function AuthPage({ view }: Props) {
         <Intro />
 
         <section className="rounded-card bg-surface mx-auto w-full max-w-105 p-6 ring-1 ring-white/6 ring-inset sm:p-8">
-          <h1 className="text-text mb-6 font-serif text-4xl">
-            {view === "login" ? "Вход" : "Регистрация"}
-          </h1>
+          <h1 className="text-text mb-6 font-serif text-4xl">{titles[view]}</h1>
 
-          {view === "login" ? (
-            <>
-              <LoginForm onSuccess={reload} />
-              <Switch question="Нет аккаунта?" action="Зарегистрироваться" to="/register" />
-            </>
-          ) : (
-            <>
-              <RegisterForm onSuccess={reload} />
-              <Switch question="Уже есть аккаунт?" action="Войти" to="/login" />
-            </>
-          )}
+          <ViewContent view={view} />
         </section>
       </main>
     </div>
+  );
+}
+
+function ViewContent({ view }: Props): ReactNode {
+  // После входа reload() загружает пользователя, и App сам переключается на разделы сайта
+  const { reload } = useSession();
+
+  switch (view) {
+    case "login":
+      return (
+        <>
+          <LoginForm onSuccess={() => void reload()} />
+          <Switch question="Забыли пароль?" action="Сбросить" to="/forgot-password" />
+          <Switch question="Нет аккаунта?" action="Зарегистрироваться" to="/register" />
+        </>
+      );
+    case "register":
+      return (
+        <>
+          <RegisterForm onSuccess={() => void reload()} />
+          <Switch question="Уже есть аккаунт?" action="Войти" to="/login" />
+        </>
+      );
+    case "forgot":
+      return (
+        <>
+          <ForgotPasswordForm />
+          <Switch question="Вспомнили?" action="Войти" to="/login" />
+        </>
+      );
+    case "reset":
+      return <WithToken render={(token) => <ResetView token={token} />} />;
+    case "verify":
+      return <WithToken render={(token) => <VerifyEmail token={token} />} />;
+    default: {
+      const _exhaustive: never = view;
+      return _exhaustive;
+    }
+  }
+}
+
+// Токен из ссылки в письме стоит после «#»: так он не попадает в логи серверов.
+// key — в той же вкладке могли открыть другую ссылку
+function WithToken({ render }: { render: (token: string) => ReactNode }) {
+  const token = useLocation().hash.slice(1);
+  return <div key={token}>{render(token)}</div>;
+}
+
+function ResetView({ token }: { token: string }) {
+  const { reload } = useSession();
+  const navigate = useNavigate();
+  // reload сделает сессию активной, и этот маршрут останется открытым: уходим сами
+  return (
+    <ResetPasswordForm
+      token={token}
+      onSuccess={() => void reload().then(() => navigate("/", { replace: true }))}
+    />
   );
 }
 
@@ -47,7 +103,7 @@ function Switch({ question, action, to }: SwitchProps) {
   const location = useLocation(); // state помнит, куда вернуться после входа
 
   return (
-    <p className="mt-6 text-center text-sm">
+    <p className="mt-6 text-center text-sm not-first-of-type:mt-3">
       {question}{" "}
       <Link
         to={to}

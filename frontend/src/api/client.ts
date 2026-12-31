@@ -1,6 +1,7 @@
 export type RawResponse =
   | { kind: "ok"; status: number; data: unknown }
-  | { kind: "http_error"; status: number; body: unknown }
+  // retryAfterSec — через сколько секунд сервер просит повторить (429)
+  | { kind: "http_error"; status: number; body: unknown; retryAfterSec?: number }
   | { kind: "network_error"; message: string };
 
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -40,7 +41,13 @@ export async function request(
   }
 
   if (!res.ok) {
-    return { kind: "http_error", status: res.status, body: data };
+    const retryAfter = Number(res.headers.get("Retry-After") ?? NaN);
+    return {
+      kind: "http_error",
+      status: res.status,
+      body: data,
+      retryAfterSec: Number.isFinite(retryAfter) ? retryAfter : undefined,
+    };
   }
   return { kind: "ok", status: res.status, data };
 }

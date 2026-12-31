@@ -1,4 +1,5 @@
 import type { RegisterField } from "../../api/auth";
+import { plural } from "../../format";
 
 export const fieldLabels: Record<RegisterField, string> = {
   email: "Email",
@@ -21,4 +22,11 @@ export function fieldErrorLabel(
     if (field === "display_name") return "Введите имя";
   }
   return "Проверьте это поле"; // незнакомый код — не падаем, показываем общий текст
+}
+
+// 429: сервер подсказывает, через сколько можно пробовать снова
+export function rateLimitLabel(retryAfterSec: number | null): string {
+  if (retryAfterSec === null) return "Слишком много попыток. Попробуйте позже.";
+  const minutes = Math.max(1, Math.ceil(retryAfterSec / 60));
+  return `Слишком много попыток. Попробуйте через ${plural(minutes, ["минуту", "минуты", "минут"])}.`;
 }

@@ -8,3 +8,11 @@ class EmailTakenError(Exception):
 
 class InvalidAccessTokenError(Exception):
     pass
+
+
+class InvalidEmailTokenError(Exception):
+    """Ссылка из письма устарела, уже использована или неверна."""
+
+
+class WrongPasswordError(Exception):
+    pass

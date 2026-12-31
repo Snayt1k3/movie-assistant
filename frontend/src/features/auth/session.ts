@@ -9,7 +9,7 @@ export type Session =
 
 export type SessionContextValue = {
   session: Session;
-  reload: () => void; // перечитать пользователя: после входа или по кнопке «Повторить»
+  reload: () => Promise<void>; // перечитать пользователя: после входа или по кнопке «Повторить»
   setUser: (user: User) => void; // пользователь изменился (сохранили профиль) — без запроса
 };
 

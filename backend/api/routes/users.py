@@ -1,17 +1,18 @@
 from typing import Annotated
 
-from deps import CurrentUser, OptionalUser, UserServiceDep
+from deps import AccountServiceDep, CurrentUser, OptionalUser, RequestLimitsDep, UserServiceDep
 from exceptions import (
     CannotFollowSelfError,
     ProfileHiddenError,
     UsernameTakenError,
     UserNotFoundError,
+    WrongPasswordError,
 )
 from fastapi import APIRouter, HTTPException, Query, status
 from schemas.library import LibraryItemOut, LibraryParams
 from schemas.pagination import Page, PageParams
 from schemas.review import ReviewOut
-from schemas.user import ProfileOut, UserOut, UserRef, UserShort, UserUpdateIn
+from schemas.user import AccountDeleteIn, ProfileOut, UserOut, UserRef, UserShort, UserUpdateIn
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -28,6 +29,19 @@ async def update_me(body: UserUpdateIn, user: CurrentUser, users: UserServiceDep
     except UsernameTakenError as e:
         raise HTTPException(status.HTTP_409_CONFLICT, "Username already taken") from e
     return UserOut.model_validate(updated)
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(
+    body: AccountDeleteIn, user: CurrentUser, account: AccountServiceDep, limits: RequestLimitsDep
+) -> None:
+    """Удалить аккаунт со всеми данными. Восстановить его нельзя."""
+    await limits.delete_account(user.id)
+    try:
+        await account.delete(user, body.password)
+    except WrongPasswordError as e:
+        # не 401: токен в порядке, входить заново не нужно
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Wrong password") from e
 
 
 @router.get("/{user_ref}")

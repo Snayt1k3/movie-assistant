@@ -12,10 +12,11 @@ type Props = {
   onChanged: () => Promise<void>;
   me: User | null; // null — профиль чужой
   onEdit: () => void;
+  onDelete: () => void;
   notify: (text: string) => void;
 };
 
-export function ProfileHeader({ profile, onChanged, me, onEdit, notify }: Props) {
+export function ProfileHeader({ profile, onChanged, me, onEdit, onDelete, notify }: Props) {
   const { stats } = profile;
   const tag = visibilityTag(profile);
 
@@ -126,7 +127,7 @@ export function ProfileHeader({ profile, onChanged, me, onEdit, notify }: Props)
             <FollowButton profile={profile} onChanged={onChanged} notify={notify} />
           )}
           {me !== null ? (
-            <ProfileMenu user={me} onShare={() => void share()} />
+            <ProfileMenu user={me} onShare={() => void share()} onDelete={onDelete} />
           ) : (
             <Button
               type="button"

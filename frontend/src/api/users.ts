@@ -6,8 +6,8 @@ import type { User, UserUpdate } from "./types";
 export const UserSchema = z.object({
   id: z.number(),
   username: z.string().nullable(),
-  email: z.string().nullable(),
-  telegram_id: z.number().nullable(),
+  email: z.string(),
+  email_verified_at: z.string().nullable(),
   display_name: z.string(),
   avatar_url: z.string().nullable(),
   locale: z.string(),
