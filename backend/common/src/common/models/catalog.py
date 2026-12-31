@@ -2,10 +2,10 @@ import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     Computed,
     ForeignKey,
     Index,
-    Integer,
     Numeric,
     SmallInteger,
     Text,
@@ -106,10 +106,12 @@ class Episode(IdMixin, Base):
 
     title_id: Mapped[int] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
     season: Mapped[int] = mapped_column(SmallInteger, server_default="1")
-    number: Mapped[int] = mapped_column(SmallInteger)
+    # у ежедневных шоу TMDB нумерует серии датой: 20260508
+    number: Mapped[int]
     name: Mapped[str | None] = mapped_column(Text)
     air_date: Mapped[datetime.datetime | None]
     runtime_min: Mapped[int | None] = mapped_column(SmallInteger)
+    # порядок серий внутри тайтла; множитель больше любого номера, включая номер-дату
     rank: Mapped[int] = mapped_column(
-        Integer, Computed("season::int * 100000 + number::int", persisted=True)
+        BigInteger, Computed("season::bigint * 100000000 + number", persisted=True)
     )

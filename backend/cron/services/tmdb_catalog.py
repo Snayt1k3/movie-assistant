@@ -1,6 +1,5 @@
 from collections.abc import Callable
 
-from common.uow import SqlAlchemyUnitOfWork
 from schemas.tmdb import Movie, Season, TMDBKind, Tv
 from utils.tmdb_mapping import (
     IMDB_PROVIDER,
@@ -12,6 +11,7 @@ from utils.tmdb_mapping import (
 )
 
 from common.interfaces import AbstractUow
+from common.uow import SqlAlchemyUnitOfWork
 
 
 class TMDBCatalogService:

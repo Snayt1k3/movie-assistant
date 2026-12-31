@@ -1,6 +1,6 @@
 import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, SmallInteger, func, text
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, SmallInteger, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from common.models.base import Base, UpdatedAtMixin
@@ -36,7 +36,8 @@ class UserTitle(UpdatedAtMixin, Base):
     status: Mapped[LibraryStatus] = mapped_column(library_status_enum)
     rating: Mapped[int | None] = mapped_column(SmallInteger)
     is_favorite: Mapped[bool] = mapped_column(server_default=text("false"))
-    progress_rank: Mapped[int] = mapped_column(server_default="0")
+    # Episode.rank последней просмотренной серии
+    progress_rank: Mapped[int] = mapped_column(BigInteger, server_default="0")
     episodes_watched: Mapped[int] = mapped_column(SmallInteger, server_default="0")
     rewatch_count: Mapped[int] = mapped_column(SmallInteger, server_default="0")
     started_at: Mapped[datetime.datetime | None]
