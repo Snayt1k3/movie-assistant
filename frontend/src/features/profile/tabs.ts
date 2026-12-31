@@ -3,15 +3,14 @@ import type { LibraryStatus, ProfileStats } from "../../api/types";
 import type { Tab } from "../library/tabs";
 import { statuses } from "../library/tabs";
 
-export type ProfileTab = "library" | "favorites" | "reviews" | "collections";
+export type ProfileTab = "library" | "favorites" | "reviews";
 
-export const profileTabs: ProfileTab[] = ["library", "favorites", "reviews", "collections"];
+export const profileTabs: ProfileTab[] = ["library", "favorites", "reviews"];
 
 export const profileTabLabels: Record<ProfileTab, string> = {
   library: "Библиотека",
   favorites: "Избранное",
   reviews: "Рецензии",
-  collections: "Коллекции",
 };
 
 // Адрес: /u/alina?tab=favorites, /u/alina?status=watching. Без параметров — вся библиотека.
@@ -47,8 +46,6 @@ export function profileTabCount(tab: ProfileTab, stats: ProfileStats): number {
       return stats.favorites;
     case "reviews":
       return stats.reviews;
-    case "collections":
-      return stats.collections;
     default: {
       const _exhaustive: never = tab;
       return _exhaustive;

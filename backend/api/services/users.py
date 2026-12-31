@@ -191,9 +191,6 @@ class UserService:
         followers, following = await uow.follows.counts(user_id)
         episodes_watched = await uow.user_episodes.count(user_id=user_id)
         reviews = await uow.reviews.count(user_id=user_id, deleted_at=None, visibility__in=audience)
-        collections = await uow.collections.count(
-            owner_id=user_id, deleted_at=None, visibility__in=audience
-        )
 
         return ProfileStats(
             library={status: library.by_status.get(status, 0) for status in LibraryStatus},
@@ -204,7 +201,6 @@ class UserService:
             followers=followers,
             following=following,
             reviews=reviews,
-            collections=collections,
         )
 
     @staticmethod

@@ -89,7 +89,6 @@ class ProfileStats(BaseModel):
     followers: int
     following: int
     reviews: int
-    collections: int
 
 
 class ProfileOut(BaseModel):

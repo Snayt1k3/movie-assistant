@@ -6,8 +6,6 @@ from sqlalchemy.orm import InstrumentedAttribute
 
 from common.models import (
     ActivityEvent,
-    Collection,
-    CollectionItem,
     Comment,
     Follow,
     Reaction,
@@ -188,14 +186,6 @@ class CommentRepo(SQLAlchemyRepository[Comment]):
 
 class ReactionRepo(SQLAlchemyRepository[Reaction]):
     model = Reaction
-
-
-class CollectionRepo(SQLAlchemyRepository[Collection]):
-    model = Collection
-
-
-class CollectionItemRepo(SQLAlchemyRepository[CollectionItem]):
-    model = CollectionItem
 
 
 class ActivityEventRepo(SQLAlchemyRepository[ActivityEvent]):

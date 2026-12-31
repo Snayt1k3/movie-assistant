@@ -821,8 +821,6 @@ export interface components {
             following: number;
             /** Reviews */
             reviews: number;
-            /** Collections */
-            collections: number;
         };
         /** RefreshIn */
         RefreshIn: {

@@ -14,7 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from common.models.base import Base, CreatedAtMixin, IdMixin, UpdatedAtMixin
+from common.models.base import Base, CreatedAtMixin, IdMixin
 from common.models.enums import Visibility, visibility_enum
 
 
@@ -96,40 +96,9 @@ class Reaction(CreatedAtMixin, Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    subject_type: Mapped[str] = mapped_column(
-        Text, primary_key=True
-    )  # review | comment | collection
+    subject_type: Mapped[str] = mapped_column(Text, primary_key=True)  # review | comment
     subject_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     kind: Mapped[str] = mapped_column(Text, primary_key=True, server_default="like")
-
-
-class Collection(IdMixin, CreatedAtMixin, UpdatedAtMixin, Base):
-    __tablename__ = "collections"
-    __table_args__ = (Index("ix_collections_owner", "owner_id", text("updated_at desc")),)
-
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    title: Mapped[str] = mapped_column(Text)
-    description: Mapped[str | None] = mapped_column(Text)
-    visibility: Mapped[Visibility] = mapped_column(
-        visibility_enum, server_default=Visibility.public
-    )
-    items_count: Mapped[int] = mapped_column(SmallInteger, server_default="0")
-    deleted_at: Mapped[datetime.datetime | None]
-
-
-class CollectionItem(Base):
-    __tablename__ = "collection_items"
-    __table_args__ = (Index("ix_collection_items_position", "collection_id", "position"),)
-
-    collection_id: Mapped[int] = mapped_column(
-        ForeignKey("collections.id", ondelete="CASCADE"), primary_key=True
-    )
-    title_id: Mapped[int] = mapped_column(
-        ForeignKey("titles.id", ondelete="CASCADE"), primary_key=True
-    )
-    position: Mapped[int]
-    note: Mapped[str | None] = mapped_column(Text)
-    added_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
 class ActivityEvent(Base):
@@ -149,7 +118,7 @@ class ActivityEvent(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, autoincrement=True)
     actor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    # rated | reviewed | watched_episode | completed | added_to_list | created_collection | followed
+    # rated | reviewed | watched_episode | completed | added_to_list | followed
     type: Mapped[str] = mapped_column(Text)
     title_id: Mapped[int | None] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
     subject_id: Mapped[int | None] = mapped_column(BigInteger)

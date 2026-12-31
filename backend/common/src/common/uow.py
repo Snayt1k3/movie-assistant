@@ -28,8 +28,6 @@ class SqlAlchemyUnitOfWork(AbstractUow):
         self.reviews = social.ReviewRepo(self.session)
         self.comments = social.CommentRepo(self.session)
         self.reactions = social.ReactionRepo(self.session)
-        self.collections = social.CollectionRepo(self.session)
-        self.collection_items = social.CollectionItemRepo(self.session)
         self.activity_events = social.ActivityEventRepo(self.session)
 
         self.notifications = notify.NotificationRepo(self.session)

@@ -12,7 +12,6 @@ const ProfileStatsSchema = z.object({
   followers: z.number(),
   following: z.number(),
   reviews: z.number(),
-  collections: z.number(),
 });
 
 const ProfileSchema = z.object({

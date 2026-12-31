@@ -18,8 +18,8 @@ const ratingFormat = new Intl.NumberFormat("ru", {
   maximumFractionDigits: 1,
 });
 
-// Десктоп: одна карточка, пять колонок и полоса статусов под ними.
-// Телефон: плитки 2 ряда с прокруткой вбок, полоса — отдельной карточкой.
+// Десктоп: одна карточка, четыре колонки и полоса статусов под ними.
+// Телефон: плитки 2 на 2, полоса — отдельной карточкой.
 export function ProfileStats({ stats }: Props) {
   const total = libraryTotal(stats);
   const completed = stats.library.completed ?? 0;
@@ -41,7 +41,6 @@ export function ProfileStats({ stats }: Props) {
           : `по ${plural(stats.rated, ["оценке", "оценкам", "оценкам"])}`,
     },
     { label: "Рецензии", value: formatNumber(stats.reviews), sub: "написано" },
-    { label: "Коллекции", value: formatNumber(stats.collections), sub: "собрано" },
   ];
 
   return (
@@ -49,7 +48,7 @@ export function ProfileStats({ stats }: Props) {
       aria-label="Статистика"
       className="md:bg-surface md:rounded-card md:px-10 md:pt-9 md:pb-8 md:ring-1 md:ring-white/6 md:ring-inset"
     >
-      <dl className="-mx-5 grid [scrollbar-width:none] auto-cols-[150px] grid-flow-col grid-rows-[repeat(2,108px)] gap-2.5 overflow-x-auto px-5 sm:-mx-14 sm:px-14 md:mx-0 md:grid-flow-row md:grid-cols-5 md:grid-rows-1 md:gap-0 md:overflow-visible md:px-0">
+      <dl className="grid auto-rows-[108px] grid-cols-2 gap-2.5 md:auto-rows-auto md:grid-cols-4 md:gap-0">
         {tiles.map((tile, i) => (
           <div
             key={tile.label}

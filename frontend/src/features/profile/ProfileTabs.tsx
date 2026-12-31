@@ -156,13 +156,6 @@ function TabContent(props: ContentProps) {
         />
       );
     }
-    case "collections":
-      return (
-        <EmptyCard
-          title="Коллекций пока нет"
-          text="Скоро здесь появятся подборки: «Фильмы на дождливый вечер», «Аниме для новичков» — что угодно."
-        />
-      );
     default: {
       const _exhaustive: never = tab;
       return _exhaustive;

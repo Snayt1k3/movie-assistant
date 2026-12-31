@@ -21,8 +21,6 @@ class AbstractUow(abc.ABC):
     reviews: AbstractRepository
     comments: AbstractRepository
     reactions: AbstractRepository
-    collections: AbstractRepository
-    collection_items: AbstractRepository
     activity_events: AbstractRepository
     # notify
     notifications: AbstractRepository

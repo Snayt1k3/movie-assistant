@@ -5,8 +5,6 @@ from common.models.importer import ImportItem, ImportJob
 from common.models.notify import Notification
 from common.models.social import (
     ActivityEvent,
-    Collection,
-    CollectionItem,
     Comment,
     Follow,
     Reaction,
@@ -17,8 +15,6 @@ from common.models.tracking import UserEpisode, UserTitle
 __all__ = [
     "ActivityEvent",
     "Base",
-    "Collection",
-    "CollectionItem",
     "Comment",
     "Episode",
     "Follow",
