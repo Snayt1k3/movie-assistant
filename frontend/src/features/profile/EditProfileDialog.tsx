@@ -131,8 +131,9 @@ export function EditProfileDialog({ user, focus = "display_name", onSaved, onClo
           </button>
         </div>
 
-        {/* Прокручивается только середина: заголовок и кнопки всегда на виду */}
-        <div className="min-h-0 flex-1 space-y-6.5 overflow-y-auto px-5 pt-2 pb-7 sm:px-8">
+        {/* Прокручивается только середина: заголовок и кнопки всегда на виду.
+            relative — чтобы скрытые радиокнопки (absolute) не растягивали само окно */}
+        <div className="relative min-h-0 flex-1 space-y-6.5 overflow-y-auto px-5 pt-2 pb-7 sm:px-8">
           <AvatarField
             user={user}
             values={values}
@@ -248,6 +249,21 @@ export function EditProfileDialog({ user, focus = "display_name", onSaved, onClo
               ))}
             </div>
           </fieldset>
+
+          <label className="rounded-control bg-raised has-focus-visible:outline-accent flex cursor-pointer items-center gap-3.5 px-4 py-3.5 ring-1 ring-white/8 ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+            <input
+              type="checkbox"
+              checked={values.notify_releases}
+              onChange={(e) => set("notify_releases", e.target.checked)}
+              className="accent-accent size-5 shrink-0 outline-hidden"
+            />
+            <span className="min-w-0">
+              <span className="text-text block text-[15px] font-bold">Уведомлять о выходе</span>
+              <span className="block text-[13px]">
+                Новые серии из «Смотрю», премьеры сезонов и фильмов из «Запланировано»
+              </span>
+            </span>
+          </label>
         </div>
 
         <div className="border-line flex flex-col gap-3 border-t px-5 pt-4 pb-5 sm:flex-row sm:items-center sm:justify-end sm:px-8 sm:pt-5 sm:pb-7">
@@ -393,6 +409,7 @@ function isEditField(name: string): name is EditField {
     "locale",
     "timezone",
     "profile_visibility",
+    "notify_releases",
   ].includes(name);
 }
 

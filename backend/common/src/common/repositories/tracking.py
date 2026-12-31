@@ -1,4 +1,5 @@
 import datetime
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -103,13 +104,18 @@ class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
         return list(res.tuples().all())
 
     async def list_up_next(
-        self, user_id: int, *, new_since: datetime.datetime, limit: int
+        self,
+        user_id: int,
+        *,
+        new_since: datetime.datetime,
+        limit: int,
+        title_ids: Sequence[int] | None = None,
     ) -> list[UpNext]:
         """
         Сериалы из «смотрю», у которых есть что посмотреть, вместе со следующей серией.
 
         Сначала те, чья следующая серия вышла не раньше new_since, самые свежие первыми;
-        за ними остальные, недавно изменённые первыми.
+        за ними остальные, недавно изменённые первыми. title_ids оставляет только эти сериалы.
         """
         # те же правила, что у отметки «+1 серия»: см. EpisodeRepo.next_aired
         available = or_(
@@ -141,6 +147,8 @@ class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
             )
             .limit(limit)
         )
+        if title_ids is not None:
+            stmt = stmt.where(self.model.title_id.in_(title_ids))
         res = await self.session.execute(stmt)
         return [UpNext(*row) for row in res.tuples()]
 

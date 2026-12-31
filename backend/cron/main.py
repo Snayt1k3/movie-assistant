@@ -4,6 +4,7 @@ import datetime
 import logging
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from jobs.notify_releases import notify_releases
 from jobs.tmdb_changes import sync_tmdb_changes
 from jobs.tmdb_fill import fill_new_columns
 from jobs.tmdb_import import import_tmdb_catalog
@@ -11,6 +12,7 @@ from jobs.tmdb_import import import_tmdb_catalog
 JOBS = {
     "import_tmdb": import_tmdb_catalog,
     "sync_tmdb_changes": sync_tmdb_changes,
+    "notify_releases": notify_releases,
     # разовая, в расписании её нет
     "fill_new_columns": fill_new_columns,
 }
@@ -29,6 +31,8 @@ async def run_scheduler() -> None:
     scheduler.add_job(import_tmdb_catalog, "cron", hour=9, **options)
     # новые серии идущих сериалов должны попадать в календарь без большой задержки
     scheduler.add_job(sync_tmdb_changes, "cron", hour="*/6", **options)
+    # раз в час: утро в разных часовых поясах наступает в разное время
+    scheduler.add_job(notify_releases, "cron", minute=5, **options)
     scheduler.start()
     await asyncio.Event().wait()
 

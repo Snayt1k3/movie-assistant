@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router";
 import type { User } from "../api/types";
 import { AppHeader } from "./AppHeader";
@@ -10,6 +10,8 @@ type Props = { user: User };
 export function AppLayout({ user }: Props) {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
+  // Растёт, когда серию отметили из уведомления: страница перечитывает данные
+  const [version, setVersion] = useState(0);
 
   // Роутер не прокручивает страницу сам: из середины библиотеки попали бы в середину тайтла.
   // POP — «назад» и «вперёд», там место прокрутки возвращает браузер.
@@ -24,10 +26,10 @@ export function AppLayout({ user }: Props) {
 
   return (
     <>
-      <AppHeader user={user} />
+      <AppHeader user={user} onEpisodeMarked={() => setVersion((n) => n + 1)} />
       {/* Нижний отступ на телефоне — под BottomNav */}
       <div className="mx-auto max-w-295 px-5 pb-16 sm:px-14 md:pb-0">
-        <Outlet />
+        <Outlet key={version} />
       </div>
       <BottomNav />
     </>

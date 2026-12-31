@@ -370,6 +370,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description Уведомления, новые первыми.
+         */
+        get: operations["list_notifications_api_v1_users_me_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unread
+         * @description Сколько непрочитанных — для колокольчика в шапке.
+         */
+        get: operations["unread_api_v1_users_me_notifications_unread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Read
+         * @description Отметить прочитанными up_to_id и всё, что пришло раньше.
+         */
+        post: operations["mark_read_api_v1_users_me_notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/titles": {
         parameters: {
             query?: never;
@@ -565,6 +625,47 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * NotificationKind
+         * @enum {string}
+         */
+        NotificationKind: "episode_release" | "season_premiere" | "movie_release";
+        /** NotificationOut */
+        NotificationOut: {
+            /** Id */
+            id: number;
+            kind: components["schemas"]["NotificationKind"];
+            title: components["schemas"]["TitleShort"];
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Season */
+            season: number | null;
+            /** First Episode */
+            first_episode: number | null;
+            /** Last Episode */
+            last_episode: number | null;
+            /** Next Episode */
+            next_episode: number | null;
+            /** Is Read */
+            is_read: boolean;
+        };
+        /** NotificationPage */
+        NotificationPage: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /** Has More */
+            has_more: boolean;
+            /** Unread */
+            unread: number;
+        };
+        /** NotificationsReadIn */
+        NotificationsReadIn: {
+            /** Up To Id */
+            up_to_id: number;
         };
         /** Page[CatalogItem] */
         Page_CatalogItem_: {
@@ -832,6 +933,11 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** UnreadCount */
+        UnreadCount: {
+            /** Unread */
+            unread: number;
+        };
         /** UpNextItem */
         UpNextItem: {
             entry: components["schemas"]["LibraryItemOut"];
@@ -862,6 +968,8 @@ export interface components {
             /** Timezone */
             timezone: string;
             profile_visibility: components["schemas"]["Visibility"];
+            /** Notify Releases */
+            notify_releases: boolean;
             /** Is Pro */
             is_pro: boolean;
         };
@@ -894,6 +1002,8 @@ export interface components {
             /** Timezone */
             timezone?: string | null;
             profile_visibility?: components["schemas"]["Visibility"] | null;
+            /** Notify Releases */
+            notify_releases?: boolean | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1734,6 +1844,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WatchStats"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notifications_api_v1_users_me_notifications_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unread_api_v1_users_me_notifications_unread_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+        };
+    };
+    mark_read_api_v1_users_me_notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
                 };
             };
             /** @description Validation Error */

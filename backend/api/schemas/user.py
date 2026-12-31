@@ -15,7 +15,7 @@ USERNAME_PATTERN = r"^[A-Za-z][A-Za-z0-9_]{2,31}$"
 UserRef = Annotated[str, Path(pattern=r"^(\d{1,18}|[A-Za-z][A-Za-z0-9_]{2,31})$")]
 
 # в базе эти поля not null: их можно поменять, но не стереть
-NOT_NULL_FIELDS = ("display_name", "locale", "timezone", "profile_visibility")
+NOT_NULL_FIELDS = ("display_name", "locale", "timezone", "profile_visibility", "notify_releases")
 
 
 class UserOut(BaseModel):
@@ -30,6 +30,7 @@ class UserOut(BaseModel):
     locale: str
     timezone: str
     profile_visibility: Visibility
+    notify_releases: bool
     is_pro: bool
 
 
@@ -57,6 +58,7 @@ class UserUpdateIn(BaseModel):
     locale: str | None = Field(None, pattern=r"^[a-z]{2}$")
     timezone: str | None = None
     profile_visibility: Visibility | None = None
+    notify_releases: bool | None = None
 
     @field_validator("timezone")
     @classmethod

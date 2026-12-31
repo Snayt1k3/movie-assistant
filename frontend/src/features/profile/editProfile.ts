@@ -1,6 +1,6 @@
 import type { User, UserUpdate, Visibility } from "../../api/types";
 
-// Значения полей формы: всё строки, пустая строка — «нет значения»
+// Значения полей формы: пустая строка — «нет значения»
 export type EditValues = {
   display_name: string;
   username: string;
@@ -8,6 +8,7 @@ export type EditValues = {
   locale: string;
   timezone: string;
   profile_visibility: Visibility;
+  notify_releases: boolean;
 };
 
 export type EditField = keyof EditValues;
@@ -28,6 +29,7 @@ export function initialValues(user: User): EditValues {
     locale: user.locale,
     timezone: user.timezone,
     profile_visibility: user.profile_visibility,
+    notify_releases: user.notify_releases,
   };
 }
 
@@ -65,6 +67,9 @@ export function changes(user: User, values: EditValues): UserUpdate {
   if (values.timezone !== user.timezone) body.timezone = values.timezone;
   if (values.profile_visibility !== user.profile_visibility) {
     body.profile_visibility = values.profile_visibility;
+  }
+  if (values.notify_releases !== user.notify_releases) {
+    body.notify_releases = values.notify_releases;
   }
   return body;
 }

@@ -1,14 +1,15 @@
 import { Link, NavLink } from "react-router";
 import type { User } from "../api/types";
+import { NotificationBell } from "../features/notifications/NotificationBell";
 import { profilePath } from "../features/profile/paths";
 import { SearchBox } from "../features/search/SearchBox";
 import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
 import { sections } from "./sections";
 
-type Props = { user: User };
+type Props = { user: User; onEpisodeMarked: () => void };
 
-export function AppHeader({ user }: Props) {
+export function AppHeader({ user, onEpisodeMarked }: Props) {
   return (
     <header className="bg-bg/85 sticky top-0 z-20 border-b border-white/8 backdrop-blur-lg">
       <div className="mx-auto flex h-17 max-w-295 items-center gap-3 px-5 sm:gap-6 sm:px-14">
@@ -36,6 +37,7 @@ export function AppHeader({ user }: Props) {
         <div className="min-w-0 flex-1 md:ml-auto md:max-w-90">
           <SearchBox />
         </div>
+        <NotificationBell timeZone={user.timezone} onEpisodeMarked={onEpisodeMarked} />
         {/* «Выйти» — в меню «⋯» своего профиля */}
         <NavLink
           to={profilePath(user)}

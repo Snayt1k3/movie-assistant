@@ -24,6 +24,8 @@ class User(IdMixin, CreatedAtMixin, Base):
         visibility_enum, server_default=Visibility.public
     )
     is_pro: Mapped[bool] = mapped_column(server_default=text("false"))
+    # уведомлять о выходе серий и фильмов из библиотеки
+    notify_releases: Mapped[bool] = mapped_column(server_default=text("true"))
     settings: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     deleted_at: Mapped[datetime.datetime | None]
 

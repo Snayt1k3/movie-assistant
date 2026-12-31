@@ -31,6 +31,10 @@ export type ReviewPut = S["ReviewPutIn"];
 export type ReviewSaved = S["ReviewSavedOut"];
 export type ReviewPage = S["Page_ReviewOut_"];
 
+export type Notification = S["NotificationOut"];
+export type NotificationPage = S["NotificationPage"];
+export type UnreadCount = S["UnreadCount"];
+
 export type User = S["UserOut"];
 export type UserShort = S["UserShort"];
 export type UserUpdate = S["UserUpdateIn"];

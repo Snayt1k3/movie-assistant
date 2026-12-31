@@ -13,6 +13,7 @@ export const UserSchema = z.object({
   locale: z.string(),
   timezone: z.string(),
   profile_visibility: z.enum(["public", "followers", "private"]),
+  notify_releases: z.boolean(),
   is_pro: z.boolean(),
 }) satisfies z.ZodType<User>;
 

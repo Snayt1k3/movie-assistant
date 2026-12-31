@@ -40,6 +40,15 @@ class Visibility(enum.StrEnum):
     private = "private"
 
 
+class NotificationKind(enum.StrEnum):
+    # вышли серии сериала из «смотрю»
+    episode_release = "episode_release"
+    # вышла первая серия сезона у сериала из «запланировано»
+    season_premiere = "season_premiere"
+    # вышел фильм из «запланировано»
+    movie_release = "movie_release"
+
+
 def pg_enum(enum_cls: type[enum.StrEnum], name: str) -> ENUM:
     return ENUM(enum_cls, name=name, values_callable=lambda e: [m.value for m in e])
 
