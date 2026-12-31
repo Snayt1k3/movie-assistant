@@ -1,9 +1,10 @@
 from typing import Annotated
 
 from deps import AccountServiceDep, AuthServiceDep, CurrentUser, RequestLimitsDep
-from exceptions import AuthError, EmailTakenError, InvalidEmailTokenError
+from exceptions import AuthError, EmailTakenError, InvalidEmailTokenError, WrongPasswordError
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, status
 from schemas.auth import (
+    ChangePasswordIn,
     ForgotPasswordIn,
     LoginIn,
     RefreshIn,
@@ -82,6 +83,25 @@ async def reset_password(
         return await account.reset_password(body.token, body.password, user_agent)
     except InvalidEmailTokenError as e:
         raise _invalid_link() from e
+
+
+@router.post("/password/change")
+async def change_password(
+    body: ChangePasswordIn,
+    user: CurrentUser,
+    account: AccountServiceDep,
+    limits: RequestLimitsDep,
+    user_agent: UserAgent = None,
+) -> TokenPair:
+    """Сменить пароль, зная текущий. Остальные сессии завершаются, эта получает новые токены."""
+    await limits.change_password(user.id)
+    try:
+        return await account.change_password(
+            user, body.current_password, body.new_password, user_agent
+        )
+    except WrongPasswordError as e:
+        # не 401: токен в порядке, входить заново не нужно
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Wrong password") from e
 
 
 @router.post("/email/verify", status_code=status.HTTP_204_NO_CONTENT)

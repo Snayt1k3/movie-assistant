@@ -6,6 +6,7 @@ import { Button } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
 import { useSession } from "../auth/session";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { EditProfileDialog } from "./EditProfileDialog";
 import type { EditField } from "./editProfile";
@@ -53,6 +54,7 @@ function ProfileView({ userRef, notify }: ViewProps) {
   const [version, setVersion] = useState(0); // библиотека изменилась: перечитать ряд «Смотрю»
   const [gridVersion, setGridVersion] = useState(0); // …и сетку, если изменение пришло из ряда
   const [editing, setEditing] = useState<EditField | null>(null); // открыто окно — с какого поля
+  const [changingPassword, setChangingPassword] = useState(false);
   const [deleting, setDeleting] = useState(false); // открыто окно удаления аккаунта
 
   useEffect(() => {
@@ -121,6 +123,7 @@ function ProfileView({ userRef, notify }: ViewProps) {
               onChanged={refresh}
               me={me}
               onEdit={() => setEditing("display_name")}
+              onChangePassword={() => setChangingPassword(true)}
               onDelete={() => setDeleting(true)}
               notify={notify}
             />
@@ -174,6 +177,16 @@ function ProfileView({ userRef, notify }: ViewProps) {
               focus={editing}
               onSaved={handleSaved}
               onClose={() => setEditing(null)}
+            />
+          )}
+          {me !== null && changingPassword && (
+            <ChangePasswordDialog
+              email={me.email}
+              onChanged={() => {
+                setChangingPassword(false);
+                notify("Пароль изменён.");
+              }}
+              onClose={() => setChangingPassword(false)}
             />
           )}
           {me !== null && deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}

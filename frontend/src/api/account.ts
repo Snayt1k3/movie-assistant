@@ -3,6 +3,7 @@ import { storeTokens } from "./auth";
 import { request } from "./client";
 import type { RawResponse } from "./client";
 import { clearTokens } from "./tokens";
+import type { ChangePasswordIn } from "./types";
 
 type Failure = Exclude<RawResponse, { kind: "ok" }>;
 
@@ -41,6 +42,21 @@ export async function resetPassword(token: string, password: string): Promise<Li
       : { kind: "unavailable", message: "bad token response" };
   }
   if (r.kind === "http_error" && r.status === 400) return { kind: "invalid_link" };
+  return failure(r);
+}
+
+export type ChangePasswordResult =
+  { kind: "ok" } | { kind: "wrong_password" } | RateLimited | Unavailable;
+
+// Прежние токены сервер отзывает и сразу отдаёт новую пару: на этом устройстве вход сохраняется
+export async function changePassword(body: ChangePasswordIn): Promise<ChangePasswordResult> {
+  const r = await authedRequest("POST", "/api/v1/auth/password/change", body);
+  if (r.kind === "ok") {
+    return storeTokens(r.data)
+      ? { kind: "ok" }
+      : { kind: "unavailable", message: "bad token response" };
+  }
+  if (r.kind === "http_error" && r.status === 403) return { kind: "wrong_password" };
   return failure(r);
 }
 

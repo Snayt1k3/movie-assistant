@@ -32,6 +32,11 @@ class ResetPasswordIn(BaseModel):
     password: NewPassword
 
 
+class ChangePasswordIn(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: NewPassword
+
+
 class VerifyEmailIn(BaseModel):
     token: EmailToken
 

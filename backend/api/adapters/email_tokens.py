@@ -44,6 +44,10 @@ class EmailTokenStore:
         deleted = await self.redis.eval(_CONSUME, 1, _key(purpose, user_id), _hash(token))
         return int(user_id) if deleted else None
 
+    async def revoke(self, purpose: TokenPurpose, user_id: int) -> None:
+        """Отменить действующий токен, если он есть."""
+        await self.redis.delete(_key(purpose, user_id))
+
 
 def _key(purpose: TokenPurpose, user_id: int | str) -> str:
     return f"email_token:{purpose}:{user_id}"

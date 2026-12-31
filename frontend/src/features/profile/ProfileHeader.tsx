@@ -14,6 +14,7 @@ type Props = {
   onChanged: () => Promise<void>;
   me: User | null; // null — профиль чужой
   onEdit: () => void;
+  onChangePassword: () => void;
   onDelete: () => void;
   notify: (text: string) => void;
 };
@@ -22,7 +23,15 @@ type Props = {
 const countClass =
   "hover:text-text focus-visible:outline-accent -my-3 rounded-sm py-3 underline-offset-4 hover:underline focus-visible:outline-2";
 
-export function ProfileHeader({ profile, onChanged, me, onEdit, onDelete, notify }: Props) {
+export function ProfileHeader({
+  profile,
+  onChanged,
+  me,
+  onEdit,
+  onChangePassword,
+  onDelete,
+  notify,
+}: Props) {
   const { stats } = profile;
   const [searchParams] = useSearchParams();
   const tag = visibilityTag(profile);
@@ -133,7 +142,12 @@ export function ProfileHeader({ profile, onChanged, me, onEdit, onDelete, notify
             <FollowButton profile={profile} onChanged={onChanged} notify={notify} />
           )}
           {me !== null ? (
-            <ProfileMenu user={me} onShare={() => void share()} onDelete={onDelete} />
+            <ProfileMenu
+              user={me}
+              onShare={() => void share()}
+              onChangePassword={onChangePassword}
+              onDelete={onDelete}
+            />
           ) : (
             <Button
               type="button"

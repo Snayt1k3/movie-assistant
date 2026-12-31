@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class AccountService:
-    """Подтверждение почты, сброс пароля и удаление аккаунта."""
+    """Подтверждение почты, сброс и смена пароля, удаление аккаунта."""
 
     def __init__(
         self,
@@ -81,6 +81,16 @@ class AccountService:
         if user_id is None:
             raise InvalidEmailTokenError
         return await self.auth.reset_password(user_id, password, user_agent)
+
+    async def change_password(
+        self, user: User, current: str, new: str, user_agent: str | None
+    ) -> TokenPair:
+        if not security.verify_password(current, user.password_hash):
+            raise WrongPasswordError
+        tokens = await self.auth.change_password(user.id, new, user_agent)
+        # ссылка из старого письма больше не должна менять пароль
+        await self.tokens.revoke(TokenPurpose.reset_password, user.id)
+        return tokens
 
     async def delete(self, user: User, password: str) -> None:
         """Удалить аккаунт и всё, что с ним связано: остальные таблицы чистит on delete cascade."""

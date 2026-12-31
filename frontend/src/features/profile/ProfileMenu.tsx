@@ -2,7 +2,12 @@ import { logout } from "../../api/auth";
 import type { User } from "../../api/types";
 import { Button } from "../../components/Button";
 
-type Props = { user: User; onShare: () => void; onDelete: () => void };
+type Props = {
+  user: User;
+  onShare: () => void;
+  onChangePassword: () => void;
+  onDelete: () => void;
+};
 
 const menuId = "profile-menu";
 
@@ -10,7 +15,7 @@ const itemClass =
   "focus-visible:outline-accent flex h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-[15px] font-semibold hover:bg-white/7 focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 // Меню «⋯» своего профиля. Нативный popover: браузер сам закрывает его по Esc и клику снаружи
-export function ProfileMenu({ user, onShare, onDelete }: Props) {
+export function ProfileMenu({ user, onShare, onChangePassword, onDelete }: Props) {
   return (
     <>
       <span className="[anchor-name:--profile-menu]">
@@ -43,6 +48,15 @@ export function ProfileMenu({ user, onShare, onDelete }: Props) {
           className={`${itemClass} text-text`}
         >
           Поделиться профилем
+        </button>
+        <button
+          type="button"
+          popoverTarget={menuId}
+          popoverTargetAction="hide"
+          onClick={onChangePassword}
+          className={`${itemClass} text-text`}
+        >
+          Сменить пароль
         </button>
         <button type="button" onClick={() => void logout()} className={`${itemClass} text-text`}>
           Выйти

@@ -21,6 +21,7 @@ REGISTER_IP = Limit("register_ip", 10, HOUR)
 FORGOT_IP = Limit("forgot_ip", 10, HOUR)
 FORGOT_EMAIL = Limit("forgot_email", 5, HOUR)
 RESEND_USER = Limit("resend_user", 5, HOUR)
+CHANGE_PASSWORD_USER = Limit("change_password_user", 10, MINUTES_15)
 DELETE_USER = Limit("delete_user", 10, MINUTES_15)
 COMMENT_USER = Limit("comment_user", 30, MINUTES_15)
 
@@ -47,6 +48,9 @@ class RequestLimits:
 
     async def resend_verification(self, user_id: int) -> None:
         await self.limiter.hit(RESEND_USER, str(user_id))
+
+    async def change_password(self, user_id: int) -> None:
+        await self.limiter.hit(CHANGE_PASSWORD_USER, str(user_id))
 
     async def delete_account(self, user_id: int) -> None:
         await self.limiter.hit(DELETE_USER, str(user_id))

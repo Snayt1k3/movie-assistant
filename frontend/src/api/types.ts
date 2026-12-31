@@ -58,3 +58,4 @@ export type ProfileStats = S["ProfileStats"];
 export type TokenPair = S["TokenPair"];
 export type RegisterIn = S["RegisterIn"];
 export type LoginIn = S["LoginIn"];
+export type ChangePasswordIn = S["ChangePasswordIn"];

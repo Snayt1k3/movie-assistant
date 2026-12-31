@@ -68,10 +68,17 @@ class AuthService:
                 # ссылка пришла на почту, значит, адрес принадлежит пользователю
                 email_verified_at=user.email_verified_at or now,
             )
-            await uow.refresh_tokens.update_many(
-                {"user_id": user_id, "revoked_at": None}, revoked_at=now
+            return await self._restart_sessions(uow, user_id, user_agent, now)
+
+    async def change_password(
+        self, user_id: int, password: str, user_agent: str | None
+    ) -> TokenPair:
+        """Сменить пароль вошедшего пользователя. Остаётся только сессия этого устройства."""
+        async with self.uow() as uow:
+            await uow.users.update_one(user_id, password_hash=security.hash_password(password))
+            return await self._restart_sessions(
+                uow, user_id, user_agent, datetime.datetime.now(datetime.UTC)
             )
-            return await self._issue_tokens(uow, user_id, user_agent)
 
     async def refresh(self, refresh_token: str, user_agent: str | None) -> TokenPair:
         """
@@ -149,6 +156,15 @@ class AuthService:
             refresh_token=refresh_token,
             expires_in=int(self.settings.access_token_ttl.total_seconds()),
         )
+
+    async def _restart_sessions(
+        self, uow: AbstractUow, user_id: int, user_agent: str | None, now: datetime.datetime
+    ) -> TokenPair:
+        """Завершить все сессии пользователя и начать новую."""
+        await uow.refresh_tokens.update_many(
+            {"user_id": user_id, "revoked_at": None}, revoked_at=now
+        )
+        return await self._issue_tokens(uow, user_id, user_agent)
 
     async def _revoke_session(
         self, uow: AbstractUow, token: RefreshToken, now: datetime.datetime
