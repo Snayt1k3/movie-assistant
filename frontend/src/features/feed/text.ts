@@ -1,4 +1,5 @@
 import type { FeedItem } from "../../api/types";
+import type { EventItem } from "./groups";
 import { plural } from "../../format";
 
 type Watched = Extract<FeedItem, { kind: "watched_episode" }>;
@@ -11,7 +12,7 @@ export function episodeRange({ first, last }: Watched): string {
 }
 
 // Что делает человек. Настоящее время: пол мы не знаем, а «оценил(а)» читать неприятно
-export function actionText(item: Exclude<FeedItem, { kind: "reviewed" }>): string {
+export function actionText(item: EventItem): string {
   switch (item.kind) {
     case "watched_episode":
       return "смотрит";
@@ -23,6 +24,24 @@ export function actionText(item: Exclude<FeedItem, { kind: "reviewed" }>): strin
       return item.total === 1
         ? "планирует посмотреть"
         : `планирует посмотреть ${plural(item.total, ["тайтл", "тайтла", "тайтлов"])}`;
+    default: {
+      const _exhaustive: never = item;
+      return _exhaustive;
+    }
+  }
+}
+
+// Подпись под постером, когда действий несколько
+export function shortAction(item: EventItem): string {
+  switch (item.kind) {
+    case "watched_episode":
+      return episodeRange(item);
+    case "completed":
+      return "Просмотрено";
+    case "rated":
+      return "Оценка";
+    case "planned":
+      return "В планах";
     default: {
       const _exhaustive: never = item;
       return _exhaustive;

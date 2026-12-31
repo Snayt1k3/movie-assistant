@@ -1,142 +1,150 @@
 import { Link } from "react-router";
 import type { ReactNode } from "react";
-import type { FeedItem } from "../../api/types";
+import type { FeedItem, UserShort } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
-import { timeAgo } from "../../dates";
 import { profilePath } from "../profile/paths";
 import { ReviewCard } from "../review/ReviewCard";
 import { Poster } from "../title/Poster";
+import { PosterCard } from "../title/PosterCard";
 import { categoryLabels } from "../title/labels";
-import { actionText, episodeRange } from "./text";
+import type { Block, EventItem } from "./groups";
+import { actionText, shortAction } from "./text";
 
 type Title = Extract<FeedItem, { kind: "rated" }>["title"];
-type EventItem = Exclude<FeedItem, { kind: "reviewed" }>;
+type Entry = { key: string; title: Title; action: string; rating: number | null };
 
-export function FeedCard({ item }: { item: FeedItem }) {
-  switch (item.kind) {
-    case "reviewed":
-      return <ReviewCard review={item.review} heading="both" />;
-    case "watched_episode":
-      return (
-        <EventCard item={item}>
-          <TitleRow title={item.title} badge={<Tag>{episodeRange(item)}</Tag>} />
-        </EventCard>
-      );
-    case "completed":
-      return (
-        <EventCard item={item}>
-          <TitleRow
-            title={item.title}
-            badge={
-              <>
-                <span className="bg-success/12 text-success inline-flex h-7 items-center rounded-full px-2.5 text-xs font-bold">
-                  Просмотрено
-                </span>
-                {item.rating !== null && <Rating value={item.rating} />}
-              </>
-            }
-          />
-        </EventCard>
-      );
-    case "rated":
-      return (
-        <EventCard item={item}>
-          <TitleRow title={item.title} badge={<Rating value={item.rating} />} />
-        </EventCard>
-      );
-    case "planned":
-      return (
-        <EventCard item={item}>
-          {item.titles.length === 1 ? (
-            <TitleRow title={item.titles[0]} badge={null} />
-          ) : (
-            <ul className="flex flex-wrap items-center gap-2.5">
-              {item.titles.map((title) => (
-                <li key={title.id}>
-                  <Link
-                    to={`/title/${title.id}`}
-                    aria-label={title.title_ru}
-                    title={title.title_ru}
-                    className="focus-visible:outline-accent block h-24 w-16 overflow-hidden rounded-lg hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2"
-                  >
-                    <Poster path={title.poster_path} title={title.title_ru} small />
-                  </Link>
-                </li>
-              ))}
-              {item.total > item.titles.length && (
-                <li className="text-subtle px-1 text-sm font-bold">
-                  +{item.total - item.titles.length}
-                </li>
-              )}
-            </ul>
-          )}
-        </EventCard>
-      );
-    default: {
-      const _exhaustive: never = item;
-      return _exhaustive;
-    }
+type Props = {
+  block: Block;
+  time: string; // когда было последнее действие
+};
+
+export function FeedCard({ block, time }: Props) {
+  if (block.kind === "review") {
+    const { item } = block;
+    return (
+      <Row actor={item.actor} action="пишет рецензию" time={time}>
+        <ReviewCard review={item.review} heading="still" stillPath={item.backdrop_path} />
+      </Row>
+    );
   }
+
+  const { items } = block;
+  const [first] = items;
+  const entries = items.flatMap(toEntries);
+  const hidden = items.reduce((sum, item) => sum + hiddenCount(item), 0);
+  return (
+    <Row actor={first.actor} action={items.length === 1 ? actionText(first) : null} time={time}>
+      {entries.length === 1 ? <Single entry={entries[0]} /> : <Shelf entries={entries} />}
+      {hidden > 0 && <p className="text-subtle mt-4 text-[13px]">И ещё {hidden} в планах</p>}
+    </Row>
+  );
 }
 
-function EventCard({ item, children }: { item: EventItem; children: ReactNode }) {
-  const { actor } = item;
+type RowProps = { actor: UserShort; action: string | null; time: string; children: ReactNode };
+
+function Row({ actor, action, time, children }: RowProps) {
   return (
-    <article className="bg-surface rounded-card flex flex-col gap-4 p-5 ring-1 ring-white/6 ring-inset md:px-6">
-      <div className="flex items-center gap-3.5">
+    <article>
+      <header className="flex items-center gap-3.5 sm:gap-4">
         <Avatar user={actor} size="menu" />
-        <p className="min-w-0 text-[15px] leading-snug break-words">
+        <p className="min-w-0 flex-1 text-[15px] leading-snug break-words">
           <Link
             to={profilePath(actor)}
             className="text-text hover:text-accent focus-visible:outline-accent rounded-sm font-bold focus-visible:outline-2"
           >
             {actor.display_name}
-          </Link>{" "}
-          {actionText(item)}
-          <span className="text-faint block text-[13px]">{timeAgo(item.created_at)}</span>
+          </Link>
+          {action !== null && ` ${action}`}
         </p>
-      </div>
-      {children}
+        <span className="text-subtle shrink-0 text-[13px] tabular-nums">{time}</span>
+      </header>
+      {/* Содержимое — под именем: аватары слева читаются как одна колонка */}
+      <div className="mt-4 sm:pl-15">{children}</div>
     </article>
   );
 }
 
-function TitleRow({ title, badge }: { title: Title; badge: ReactNode }) {
-  const meta = [categoryLabels[title.category], title.year].filter((x) => x !== null).join(" · ");
+function Shelf({ entries }: { entries: Entry[] }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <Link
-        to={`/title/${title.id}`}
-        className="group focus-visible:outline-accent flex min-w-50 flex-1 items-center gap-3.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4"
-      >
-        <span className="block h-18 w-12 shrink-0 overflow-hidden rounded-lg">
-          <Poster path={title.poster_path} title={title.title_ru} small />
-        </span>
-        <span className="min-w-0">
-          <span className="text-text group-hover:text-accent line-clamp-2 text-base font-bold break-words">
-            {title.title_ru}
-          </span>
-          <span className="text-subtle block text-[13px]">{meta}</span>
-        </span>
-      </Link>
-      {badge !== null && <span className="flex items-center gap-2">{badge}</span>}
-    </div>
+    <ul className="grid grid-cols-3 gap-x-2.5 gap-y-5 sm:grid-cols-5 sm:gap-x-4">
+      {entries.map(({ key, title, action, rating }) => (
+        <li key={key} className="min-w-0">
+          <PosterCard
+            title={title}
+            status={null}
+            badge={rating !== null ? <Rating value={rating} /> : undefined}
+            meta={action}
+            heading="h3"
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function Tag({ children }: { children: ReactNode }) {
+function Single({ entry }: { entry: Entry }) {
+  const { title, action, rating } = entry;
   return (
-    <span className="bg-accent/14 text-accent inline-flex h-7 items-center rounded-lg px-2.5 text-xs font-bold whitespace-nowrap tabular-nums">
-      {children}
-    </span>
+    <Link
+      to={`/title/${title.id}`}
+      className="group focus-visible:outline-accent flex items-center gap-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 sm:gap-5"
+    >
+      <span className="rounded-thumb block h-30 w-20 shrink-0 overflow-hidden">
+        <Poster path={title.poster_path} title={title.title_ru} small />
+      </span>
+      <span className="min-w-0">
+        <span className="text-text group-hover:text-accent line-clamp-2 font-serif text-[26px] leading-tight break-words transition-colors">
+          {title.title_ru}
+        </span>
+        <span className="text-subtle mt-1 block text-[13px]">
+          {categoryLabels[title.category]}
+          {title.year !== null && `, ${title.year}`}
+        </span>
+        <span className="mt-2.5 flex items-center gap-3 text-sm font-semibold">
+          {action}
+          {rating !== null && (
+            <span className="text-accent inline-flex items-center gap-1 font-extrabold tabular-nums">
+              <Rating value={rating} />
+            </span>
+          )}
+        </span>
+      </span>
+    </Link>
   );
 }
 
 function Rating({ value }: { value: number }) {
   return (
-    <span className="bg-accent text-on-accent inline-flex h-7.5 items-center rounded-[9px] px-2.5 text-[15px] font-extrabold tabular-nums">
+    <>
+      <svg
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        className="text-accent size-2.75"
+        aria-hidden="true"
+      >
+        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+      </svg>
       <span className="sr-only">Оценка: </span>
       {value}
-    </span>
+    </>
   );
+}
+
+function toEntries(item: EventItem): Entry[] {
+  const action = shortAction(item);
+  if (item.kind === "planned") {
+    return item.titles.map((title) => ({
+      key: `${item.id}-${title.id}`,
+      title,
+      action,
+      rating: null,
+    }));
+  }
+  const rating = item.kind === "watched_episode" ? null : item.rating;
+  return [{ key: String(item.id), title: item.title, action, rating }];
+}
+
+// Сервер отдаёт только первые несколько запланированных
+function hiddenCount(item: EventItem): number {
+  return item.kind === "planned" ? item.total - item.titles.length : 0;
 }

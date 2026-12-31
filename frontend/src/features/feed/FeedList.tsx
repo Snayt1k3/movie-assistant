@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 import { getFeed } from "../../api/feed";
 import type { FeedItem } from "../../api/types";
 import { Button } from "../../components/Button";
+import { clockTime, dayHeading, timeAgo, todayIn } from "../../dates";
 import { FeedCard } from "./FeedCard";
+import { groupByDay } from "./groups";
+import type { Block } from "./groups";
 
 type Ready = {
   kind: "ready";
@@ -16,9 +19,9 @@ type Ready = {
 type State = { kind: "loading" } | { kind: "error"; query: string } | Ready;
 
 // query — фильтры, см. feedQuery
-type Props = { query: string; empty: ReactNode };
+type Props = { query: string; empty: ReactNode; timeZone: string };
 
-export function FeedList({ query, empty }: Props) {
+export function FeedList({ query, empty, timeZone }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const loads = useRef(0);
@@ -89,19 +92,38 @@ export function FeedList({ query, empty }: Props) {
       const { items, cursor, more } = state;
       const stale = state.query !== query; // на экране ещё прежний список
       if (items.length === 0 && cursor === null) return stale ? <Skeleton /> : empty;
+      const today = todayIn(timeZone);
       return (
         // Приглушаем с задержкой: быстрый ответ успеет прийти раньше, и ничего не мигнёт
         <div
           aria-busy={stale}
           className={stale ? "opacity-50 transition-opacity delay-150 duration-200" : undefined}
         >
-          <ul className="space-y-4">
-            {items.map((item) => (
-              <li key={item.id}>
-                <FeedCard item={item} />
-              </li>
+          <div className="space-y-14">
+            {groupByDay(items, timeZone).map(({ day, blocks }) => (
+              <section key={day} aria-labelledby={`feed-${day}`}>
+                <h2
+                  id={`feed-${day}`}
+                  className="text-text border-line mb-7 border-b pb-3 font-serif text-[26px] leading-tight"
+                >
+                  {dayHeading(day, today)}
+                </h2>
+                <ul className="space-y-10">
+                  {blocks.map((block) => {
+                    const { id, created_at } = latest(block);
+                    // день уже в заголовке, поэтому у прошлых дней — часы
+                    const time =
+                      day === today ? timeAgo(created_at) : clockTime(created_at, timeZone);
+                    return (
+                      <li key={id}>
+                        <FeedCard block={block} time={time} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             ))}
-          </ul>
+          </div>
           {cursor !== null && (
             <div className="mx-auto mt-10 max-w-80 text-center">
               {more === "error" && (
@@ -128,17 +150,29 @@ export function FeedList({ query, empty }: Props) {
   }
 }
 
+function latest(block: Block) {
+  return block.kind === "review" ? block.item : block.items[0];
+}
+
 function Skeleton() {
   return (
-    <div role="status" className="space-y-4">
+    <div role="status">
       <span className="sr-only">Загрузка ленты</span>
-      {Array.from({ length: 4 }, (_, i) => (
-        <div
-          key={i}
-          aria-hidden="true"
-          className="bg-surface rounded-card h-44 motion-safe:animate-pulse"
-        />
-      ))}
+      <div aria-hidden="true" className="space-y-10 motion-safe:animate-pulse">
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i}>
+            <div className="flex items-center gap-4">
+              <div className="bg-surface size-11 rounded-full" />
+              <div className="bg-surface h-4 w-48 rounded" />
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-5 sm:gap-4 sm:pl-15">
+              {Array.from({ length: 3 }, (_, j) => (
+                <div key={j} className="bg-surface rounded-control aspect-2/3" />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

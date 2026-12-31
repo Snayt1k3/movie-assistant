@@ -110,7 +110,13 @@ def _to_item(
             return RatedEvent(**base, title=TitleShort.model_validate(row.title), rating=row.rating)
         case ActivityType.reviewed:
             review = reviews.get(event.subject_id)
-            return ReviewedEvent(**base, review=ReviewOut.from_row(review)) if review else None
+            if review is None:
+                return None
+            return ReviewedEvent(
+                **base,
+                review=ReviewOut.from_row(review),
+                backdrop_path=review.title.backdrop_path,
+            )
         case ActivityType.planned:
             titles = planned[event.id]
             if not titles:

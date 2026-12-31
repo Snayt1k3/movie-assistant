@@ -81,6 +81,8 @@ class RatedEvent(FeedEvent):
 class ReviewedEvent(FeedEvent):
     kind: Literal[ActivityType.reviewed] = ActivityType.reviewed
     review: ReviewOut
+    # кадр из фильма для карточки
+    backdrop_path: str | None
 
 
 class PlannedEvent(FeedEvent):

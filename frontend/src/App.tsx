@@ -42,7 +42,7 @@ export default function App() {
           <Route element={<AppLayout user={session.user} />}>
             <Route path="/" element={<HomePage user={session.user} />} />
             <Route path="/catalog" element={<CatalogPage />} />
-            <Route path="/feed" element={<FeedPage />} />
+            <Route path="/feed" element={<FeedPage user={session.user} />} />
             <Route path="/library" element={<LibraryPage user={session.user} />} />
             <Route path="/people" element={<PeoplePage />} />
             <Route path="/title/:titleId" element={<TitlePage />} />

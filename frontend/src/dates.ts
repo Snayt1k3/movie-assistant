@@ -5,8 +5,18 @@ import { plural } from "./format";
 
 // Сегодня в поясе пользователя
 export function todayIn(timeZone: string): string {
+  return dayIn(new Date(), timeZone);
+}
+
+// День, на который момент времени приходится в поясе пользователя
+export function dayIn(date: Date, timeZone: string): string {
   // en-CA пишет дату как 2026-12-11
-  return inZone("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }, timeZone);
+  return inZone("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }, timeZone, date);
+}
+
+// «18:40»
+export function clockTime(iso: string, timeZone: string): string {
+  return inZone("ru", { hour: "2-digit", minute: "2-digit" }, timeZone, new Date(iso));
 }
 
 export function greeting(timeZone: string): string {
@@ -17,12 +27,16 @@ export function greeting(timeZone: string): string {
   return "Доброй ночи";
 }
 
-function inZone(locale: string, options: Intl.DateTimeFormatOptions, timeZone: string): string {
-  const now = new Date();
+function inZone(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+  timeZone: string,
+  date = new Date(),
+): string {
   try {
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(now);
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(date);
   } catch {
-    return new Intl.DateTimeFormat(locale, options).format(now); // браузер не знает этот пояс
+    return new Intl.DateTimeFormat(locale, options).format(date); // браузер не знает этот пояс
   }
 }
 
@@ -46,6 +60,13 @@ export function weekDays(start: string): string[] {
 export function longDate(day: string): string {
   const text = formatDay(day, { weekday: "long", day: "numeric", month: "long" });
   return text.charAt(0).toLocaleUpperCase("ru") + text.slice(1);
+}
+
+// «Сегодня», «Вчера», «Среда, 9 декабря»
+export function dayHeading(day: string, today: string): string {
+  if (day === today) return "Сегодня";
+  if (day === addDays(today, -1)) return "Вчера";
+  return longDate(day);
 }
 
 // «Ср»

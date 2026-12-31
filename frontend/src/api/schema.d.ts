@@ -1242,6 +1242,8 @@ export interface components {
              */
             kind: "reviewed";
             review: components["schemas"]["ReviewOut"];
+            /** Backdrop Path */
+            backdrop_path: string | null;
         };
         /** SeasonEpisode */
         SeasonEpisode: {

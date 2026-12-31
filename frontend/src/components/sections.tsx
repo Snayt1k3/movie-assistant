@@ -24,14 +24,4 @@ export const sections: Section[] = [
     label: "Лента",
     icon: <path d="M4 6h16M4 12h16M4 18h10" />,
   },
-  {
-    to: "/library",
-    label: "Библиотека",
-    icon: (
-      <>
-        <rect x="3.5" y="4" width="7" height="16" rx="1.5" />
-        <rect x="13.5" y="4" width="7" height="16" rx="1.5" />
-      </>
-    ),
-  },
 ];

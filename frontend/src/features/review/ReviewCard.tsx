@@ -5,26 +5,27 @@ import type { Review } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
 import { LikeButton } from "../../components/LikeButton";
 import { CommentsDialog } from "../comments/CommentsDialog";
-import { timeAgo } from "../../dates";
 import { plural } from "../../format";
 import { profilePath } from "../profile/paths";
 import { Poster } from "../title/Poster";
 import { categoryLabels } from "../title/labels";
 import { reviewDate, splitReview, visibilityNotes } from "./text";
 
-export type ReviewHeading = "title" | "author" | "both";
+export type ReviewHeading = "title" | "author" | "still";
 
 type Props = {
   review: Review;
-  // о чём шапка: тайтл — в профиле автора, автор — на странице тайтла, оба — в ленте
+  // о чём шапка: тайтл — в профиле автора, автор — на странице тайтла,
+  // still — кадр с названием в ленте, автор там написан над карточкой
   heading: ReviewHeading;
+  stillPath?: string | null; // кадр для heading="still"; нет — обычная шапка с постером
   onEdit?: () => void; // только у своей рецензии
 };
 
 const linkClass =
   "text-accent hover:text-accent-hover focus-visible:outline-accent cursor-pointer rounded-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2";
 
-export function ReviewCard({ review, heading, onEdit }: Props) {
+export function ReviewCard({ review, heading, stillPath = null, onEdit }: Props) {
   const own = onEdit !== undefined;
   // свою рецензию автор видит без заслонки
   const [revealed, setRevealed] = useState(own || !review.has_spoilers);
@@ -51,20 +52,23 @@ export function ReviewCard({ review, heading, onEdit }: Props) {
 
   return (
     <article className="bg-surface rounded-card flex flex-col gap-4 p-5 ring-1 ring-white/6 ring-inset md:p-6">
-      {heading === "both" && <AuthorHeading review={review} feed />}
-      <div className="flex items-center gap-3.5">
-        {heading !== "author" ? (
-          <TitleHeading review={review} />
-        ) : (
-          <AuthorHeading review={review} />
-        )}
-        {review.rating !== null && (
-          <span className="bg-accent text-on-accent inline-flex h-7.5 shrink-0 items-center rounded-[9px] px-2.5 text-[15px] font-extrabold tabular-nums">
-            <span className="sr-only">Оценка: </span>
-            {review.rating}
-          </span>
-        )}
-      </div>
+      {heading === "still" && stillPath !== null ? (
+        <StillHeading review={review} path={stillPath} />
+      ) : (
+        <div className="flex items-center gap-3.5">
+          {heading !== "author" ? (
+            <TitleHeading review={review} />
+          ) : (
+            <AuthorHeading review={review} />
+          )}
+          {review.rating !== null && (
+            <span className="bg-accent text-on-accent inline-flex h-7.5 shrink-0 items-center rounded-[9px] px-2.5 text-[15px] font-extrabold tabular-nums">
+              <span className="sr-only">Оценка: </span>
+              {review.rating}
+            </span>
+          )}
+        </div>
+      )}
 
       {review.has_spoilers && (
         <span className="bg-danger/12 text-danger inline-flex h-6 items-center self-start rounded-full px-2.5 text-xs font-bold">
@@ -174,8 +178,46 @@ function TitleHeading({ review }: { review: Review }) {
   );
 }
 
-// feed — в ленте: что сделал и когда, как у соседних событий
-function AuthorHeading({ review, feed = false }: { review: Review; feed?: boolean }) {
+// Широкий кадр из фильма, внизу растворяется в карточке
+function StillHeading({ review, path }: { review: Review; path: string }) {
+  const { title, rating } = review;
+  return (
+    <Link
+      to={`/title/${title.id}`}
+      className="group rounded-t-card focus-visible:outline-accent relative -mx-5 -mt-5 flex aspect-video items-end overflow-hidden focus-visible:outline-2 sm:aspect-[21/9] md:-mx-6 md:-mt-6"
+    >
+      <img
+        src={`https://image.tmdb.org/t/p/w1280${path}`}
+        alt=""
+        loading="lazy"
+        className="bg-raised absolute inset-x-0 top-0 h-[calc(100%-1px)] w-full object-cover" // без 1px внизу видна полоска на стыке
+      />
+      <span
+        aria-hidden="true"
+        className="from-surface via-surface/60 absolute inset-0 bg-linear-to-t via-35% to-transparent to-80%"
+      />
+      <span className="relative flex w-full items-end justify-between gap-4 px-5 pb-1 md:px-6">
+        <span className="min-w-0">
+          <span className="text-text group-hover:text-accent line-clamp-2 font-serif text-[32px] leading-none break-words transition-colors sm:text-[44px]">
+            {title.title_ru}
+          </span>
+          <span className="mt-2 block text-[13px]">
+            {categoryLabels[title.category]}
+            {title.year !== null && `, ${title.year}`}
+          </span>
+        </span>
+        {rating !== null && (
+          <span className="bg-accent text-on-accent grid size-12 shrink-0 place-items-center rounded-full text-xl font-extrabold tabular-nums">
+            <span className="sr-only">Оценка: </span>
+            {rating}
+          </span>
+        )}
+      </span>
+    </Link>
+  );
+}
+
+function AuthorHeading({ review }: { review: Review }) {
   const { author } = review;
   return (
     <Link
@@ -188,7 +230,7 @@ function AuthorHeading({ review, feed = false }: { review: Review; feed?: boolea
           {author.display_name}
         </span>
         <span className="text-subtle block text-[13px]">
-          {feed ? `пишет рецензию · ${timeAgo(review.created_at)}` : reviewDate(review.created_at)}
+          {reviewDate(review.created_at)}
           {review.edited_at !== null && " · изменено"}
         </span>
       </span>

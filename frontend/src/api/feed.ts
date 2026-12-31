@@ -28,7 +28,12 @@ const FeedItemSchema = z.discriminatedUnion("kind", [
     title: TitleShortSchema,
     rating: z.number(),
   }),
-  z.object({ ...eventFields, kind: z.literal("reviewed"), review: ReviewSchema }),
+  z.object({
+    ...eventFields,
+    kind: z.literal("reviewed"),
+    review: ReviewSchema,
+    backdrop_path: z.string().nullable(),
+  }),
   z.object({
     ...eventFields,
     kind: z.literal("planned"),
