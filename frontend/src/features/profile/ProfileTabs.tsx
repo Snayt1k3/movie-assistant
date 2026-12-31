@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { formatNumber } from "../../format";
 import { LibraryGrid } from "../library/LibraryGrid";
 import { LibraryTabs } from "../library/LibraryTabs";
+import { useLibrarySort } from "../library/sort";
 import { ReviewList } from "../review/ReviewList";
 import { focusSearch } from "../search/focusSearch";
 import {
@@ -85,6 +86,7 @@ type ContentProps = Props & {
 function TabContent(props: ContentProps) {
   const { tab, profile, stats, status, pathname, userRef, gridVersion, onChanged, notify } = props;
   const editable = profile.is_me;
+  const [sort, setSort] = useLibrarySort();
 
   switch (tab) {
     // Одна сетка на обе вкладки: пока грузится новая, на экране остаётся прежний список
@@ -101,13 +103,15 @@ function TabContent(props: ContentProps) {
                 items={chipTabs}
                 current={current}
                 counts={libraryCounts(stats)}
-                to={(t) => chipHref(pathname, t)}
+                to={(t) => chipHref(pathname, t, sort)}
               />
             </div>
           )}
           <LibraryGrid
             userRef={userRef}
             tab={current}
+            sort={sort}
+            onSort={setSort}
             version={gridVersion}
             editable={editable}
             empty={

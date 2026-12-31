@@ -4,8 +4,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from common.models import Episode
 from common.models.enums import LibraryStatus
+from schemas.episode import EpisodeOut, EpisodeState
 from schemas.library import LibraryItemOut, TitleShort
 
 # календарь на месяц — это 6 недель
@@ -13,29 +13,6 @@ CALENDAR_MAX_DAYS = 42
 # заодно спасает от переполнения даты при прибавлении дня
 MIN_DATE = datetime.date(1900, 1, 1)
 MAX_DATE = datetime.date(2100, 1, 1)
-
-
-class EpisodeOut(BaseModel):
-    id: int
-    season: int
-    number: int
-    name: str | None
-    # TMDB знает только день выхода, поэтому дата без времени и без перевода в пояс зрителя:
-    # иначе у западных поясов серия уехала бы на день назад
-    air_date: datetime.date | None
-    runtime_min: int | None
-
-    @classmethod
-    def from_episode(cls, episode: Episode) -> Self:
-        air_date = episode.air_date
-        return cls(
-            id=episode.id,
-            season=episode.season,
-            number=episode.number,
-            name=episode.name,
-            air_date=air_date.astimezone(datetime.UTC).date() if air_date else None,
-            runtime_min=episode.runtime_min,
-        )
 
 
 class UpNextParams(BaseModel):
@@ -69,13 +46,6 @@ class CalendarParams(BaseModel):
         if (self.date_to - self.date_from).days >= CALENDAR_MAX_DAYS:
             raise ValueError(f"range must not exceed {CALENDAR_MAX_DAYS} days")
         return self
-
-
-class EpisodeState(enum.StrEnum):
-    upcoming = "upcoming"
-    # вышла, но не отмечена
-    aired = "aired"
-    watched = "watched"
 
 
 class CalendarItem(BaseModel):

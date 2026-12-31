@@ -8,9 +8,10 @@ import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
 import { EntryDialog } from "../library/EntryDialog";
 import { TitleReviews } from "../review/TitleReviews";
+import { Episodes } from "./Episodes";
 import { Poster } from "./Poster";
 import { nextEpisodeNotice } from "../library/nextEpisode";
-import { categoryLabels, episodesLabel, statusLabels } from "./labels";
+import { categoryLabels, episodesLabel, statusDotClasses, statusLabels } from "./labels";
 
 export function TitlePage() {
   const { titleId = "" } = useParams();
@@ -165,6 +166,15 @@ function TitleView({ titleId }: ViewProps) {
             </div>
           </div>
 
+          {title.type === "show" && (
+            <Episodes
+              titleId={title.id}
+              watched={entry?.episodes_watched ?? 0}
+              onChange={setEntry}
+              notify={(text) => setNotice({ text })}
+            />
+          )}
+
           <TitleReviews
             title={title}
             review={review}
@@ -225,6 +235,26 @@ function Entry({ entry, onEdit, onNextEpisode }: EntryProps) {
 
   return (
     <div className="max-w-105">
+      <ul aria-label="В вашей библиотеке" className="mb-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+        <li className="text-text inline-flex items-center gap-2 font-semibold">
+          <span
+            aria-hidden="true"
+            className={`size-2 rounded-full ${statusDotClasses[entry.status]}`}
+          />
+          {statusLabels[entry.status]}
+        </li>
+        <li>
+          {entry.rating === null ? (
+            "Вы не оценили"
+          ) : (
+            <>
+              Ваша оценка: <b className="text-accent">{entry.rating}</b>
+            </>
+          )}
+        </li>
+        {entry.is_favorite && <li>В избранном</li>}
+      </ul>
+
       <div className="flex flex-wrap gap-3">
         {canMark && (
           <div className="min-w-35 flex-1">
@@ -233,20 +263,23 @@ function Entry({ entry, onEdit, onNextEpisode }: EntryProps) {
             </Button>
           </div>
         )}
-        <button
-          type="button"
-          onClick={onEdit}
-          className="rounded-control bg-bg/55 text-text focus-visible:outline-accent h-13 min-w-35 flex-1 cursor-pointer px-5 text-[15px] font-bold ring-1 ring-white/15 ring-inset hover:ring-white/34 focus-visible:outline-2 focus-visible:outline-offset-3"
-        >
-          <span className="sr-only">Изменить. Статус: </span>
-          {statusLabels[entry.status]}
-          {entry.rating !== null && (
-            <span className="text-accent ml-2">
-              <span className="sr-only">Ваша оценка: </span>
-              {entry.rating}
-            </span>
-          )}
-        </button>
+        <div className="min-w-35 flex-1">
+          <Button type="button" variant="ghost" onClick={onEdit}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="size-4.5"
+              aria-hidden="true"
+            >
+              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+            </svg>
+            Изменить
+          </Button>
+        </div>
       </div>
 
       {canMark && total !== null && total > 0 && (

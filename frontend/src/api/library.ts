@@ -2,7 +2,7 @@ import { z } from "zod";
 import { authedRequest, failureMessage, getParsed } from "./authed";
 import type { Method } from "./client";
 import type { ApiResult } from "./result";
-import type { LibraryItem, LibraryPage, LibraryStatus, LibraryUpdate } from "./types";
+import type { LibraryItem, LibraryPage, LibrarySort, LibraryStatus, LibraryUpdate } from "./types";
 
 export const TitleShortSchema = z.object({
   id: z.number(),
@@ -42,9 +42,10 @@ const PAGE_SIZE = 24;
 export async function getLibrary(
   userRef: string,
   filter: LibraryFilter,
+  sort: LibrarySort,
   offset: number,
 ): Promise<ApiResult<LibraryPage>> {
-  const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+  const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset), sort });
   if (filter.status !== undefined) query.set("status", filter.status);
   if (filter.favorite !== undefined) query.set("favorite", String(filter.favorite));
 
@@ -91,6 +92,16 @@ export function markNextEpisode(titleId: number): Promise<EntryResult> {
 
 export function unmarkLastEpisode(titleId: number): Promise<EntryResult> {
   return changeEntry("DELETE", `/api/v1/users/me/library/${titleId}/episodes/last`);
+}
+
+// Отметить серию и все вышедшие до неё. Тайтл не из библиотеки сервер добавит сам
+export function markUpTo(titleId: number, episodeId: number): Promise<EntryResult> {
+  return changeEntry("PUT", `/api/v1/users/me/library/${titleId}/episodes/${episodeId}`);
+}
+
+// Снять отметки с серии и всех после неё
+export function unmarkFrom(titleId: number, episodeId: number): Promise<EntryResult> {
+  return changeEntry("DELETE", `/api/v1/users/me/library/${titleId}/episodes/${episodeId}`);
 }
 
 export async function removeEntry(titleId: number): Promise<ApiResult<null>> {

@@ -1,5 +1,6 @@
 import type { LibraryCounts } from "../../api/library";
-import type { LibraryStatus, ProfileStats } from "../../api/types";
+import type { LibrarySort, LibraryStatus, ProfileStats } from "../../api/types";
+import { withSort } from "../library/sort";
 import type { Tab } from "../library/tabs";
 import { statuses } from "../library/tabs";
 
@@ -26,8 +27,8 @@ export function parseStatus(value: string | null): LibraryStatus | null {
 // Чипы профиля: «Все» первым, как в макете
 export const chipTabs: Tab[] = ["all", ...statuses];
 
-export function chipHref(pathname: string, tab: Tab): string {
-  return tab === "all" ? pathname : `${pathname}?status=${tab}`;
+export function chipHref(pathname: string, tab: Tab, sort: LibrarySort): string {
+  return withSort(pathname, tab === "all" ? {} : { status: tab }, sort);
 }
 
 export function libraryCounts(stats: ProfileStats): LibraryCounts {

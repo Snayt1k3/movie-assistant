@@ -1,4 +1,5 @@
 import datetime
+import enum
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -8,6 +9,7 @@ from sqlalchemy import (
     and_,
     case,
     cast,
+    delete,
     func,
     literal,
     or_,
@@ -22,6 +24,16 @@ from sqlalchemy.orm import aliased
 from common.models import Episode, Title, UserEpisode, UserTitle
 from common.models.enums import FINISHED_STATUSES, LibraryStatus, TitleType
 from common.repositories.base import SQLAlchemyRepository
+
+
+class LibrarySort(enum.StrEnum):
+    # недавно изменённые первыми
+    updated = "updated"
+    # своя оценка, высокие первыми
+    rating = "rating"
+    title = "title"
+    # новые первыми
+    year = "year"
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,15 +96,28 @@ class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
         *,
         status: LibraryStatus | None = None,
         favorite: bool | None = None,
+        sort: LibrarySort = LibrarySort.updated,
         limit: int,
         offset: int,
     ) -> list[tuple[UserTitle, Title]]:
-        """Записи библиотеки вместе с тайтлами, свежие изменения первыми."""
+        """Записи библиотеки вместе с тайтлами. При равенстве свежие изменения первыми."""
         stmt = (
             select(self.model, Title)
             .join(Title, Title.id == self.model.title_id)
             .where(self.model.user_id == user_id)
-            .order_by(self.model.updated_at.desc(), self.model.title_id.desc())
+        )
+        match sort:
+            case LibrarySort.updated:
+                pass
+            case LibrarySort.rating:
+                stmt = stmt.order_by(self.model.rating.desc().nulls_last())
+            case LibrarySort.title:
+                # правила русского алфавита: «ё» рядом с «е», регистр и кавычки не важны
+                stmt = stmt.order_by(Title.title_ru.collate("ru-x-icu"))
+            case LibrarySort.year:
+                stmt = stmt.order_by(Title.year.desc().nulls_last())
+        stmt = (
+            stmt.order_by(self.model.updated_at.desc(), self.model.title_id.desc())
             .limit(limit)
             .offset(offset)
         )
@@ -188,6 +213,29 @@ class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
 
 class UserEpisodeRepo(SQLAlchemyRepository[UserEpisode]):
     model = UserEpisode
+
+    async def add_up_to(self, user_id: int, title_id: int, rank: int) -> None:
+        """Отметить все серии до rank включительно, кроме ещё не вышедших и уже отмеченных."""
+        episodes = select(literal(user_id), Episode.id, Episode.title_id).where(
+            Episode.title_id == title_id,
+            Episode.rank <= rank,
+            # раз вышла более поздняя серия, вышла и серия без даты
+            or_(Episode.air_date <= func.now(), Episode.air_date.is_(None)),
+        )
+        await self.session.execute(
+            insert(self.model)
+            .from_select(["user_id", "episode_id", "title_id"], episodes)
+            .on_conflict_do_nothing()
+        )
+
+    async def delete_from(self, user_id: int, title_id: int, rank: int) -> None:
+        """Снять отметки с серии rank и всех после неё."""
+        episodes = select(Episode.id).where(Episode.title_id == title_id, Episode.rank >= rank)
+        await self.session.execute(
+            delete(self.model).where(
+                self.model.user_id == user_id, self.model.episode_id.in_(episodes)
+            )
+        )
 
     async def list_last(self, user_id: int, title_id: int, *, limit: int) -> list[Episode]:
         """Просмотренные серии тайтла, начиная с самой поздней по порядку."""

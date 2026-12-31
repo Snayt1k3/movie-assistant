@@ -1,24 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getLibrary, markNextEpisode } from "../../api/library";
-import type { LibraryItem } from "../../api/types";
+import type { LibraryItem, LibrarySort } from "../../api/types";
 import { Button } from "../../components/Button";
+import { Select } from "../../components/Select";
 import { TitleCard } from "../title/TitleCard";
 import { EntryDialog } from "./EntryDialog";
 import { nextEpisodeNotice } from "./nextEpisode";
+import { parseSort, sorts } from "./sort";
 import { inTab, tabFilter } from "./tabs";
 import type { Tab } from "./tabs";
 
 type Ready = {
   kind: "ready";
   tab: Tab; // чей это список: пока грузится другая вкладка, на экране остаётся прежняя
+  sort: LibrarySort;
   load: number; // номер загрузки: догрузка не должна дописать страницу к уже другому списку
   items: LibraryItem[];
   hasMore: boolean;
   more: "idle" | "loading" | "error"; // догрузка следующей страницы
 };
 
-type State = { kind: "loading" } | { kind: "error"; tab: Tab } | Ready;
+type State = { kind: "loading" } | { kind: "error"; tab: Tab; sort: LibrarySort } | Ready;
 
 // Как в макете профиля: 3 колонки на телефоне, 6 на десктопе
 const gridClass =
@@ -27,6 +30,8 @@ const gridClass =
 type Props = {
   userRef: string;
   tab: Tab;
+  sort: LibrarySort;
+  onSort: (sort: LibrarySort) => void;
   version?: number; // выросла — библиотеку поменяли вне сетки, перечитать список
   editable: boolean; // своя библиотека: +1 серия и правка записи
   empty: ReactNode; // что показать, если во вкладке ничего нет
@@ -38,6 +43,8 @@ type Props = {
 export function LibraryGrid({
   userRef,
   tab,
+  sort,
+  onSort,
   version = 0,
   editable,
   empty,
@@ -60,16 +67,17 @@ export function LibraryGrid({
   useEffect(() => {
     let cancelled = false;
     const load = ++loads.current;
-    getLibrary(userRef, tabFilter(tab), 0).then((r) => {
+    getLibrary(userRef, tabFilter(tab), sort, 0).then((r) => {
       if (cancelled) return;
       if (r.kind === "error") {
         console.error(r.message);
-        setState({ kind: "error", tab });
+        setState({ kind: "error", tab, sort });
         return;
       }
       setState({
         kind: "ready",
         tab,
+        sort,
         load,
         items: r.data.items,
         hasMore: r.data.has_more,
@@ -79,7 +87,7 @@ export function LibraryGrid({
     return () => {
       cancelled = true;
     };
-  }, [userRef, tab, version, attempt]);
+  }, [userRef, tab, sort, version, attempt]);
 
   function retry() {
     setState({ kind: "loading" });
@@ -96,7 +104,7 @@ export function LibraryGrid({
     const { load } = state;
     updateReady((ready) => ({ ...ready, more: "loading" }));
 
-    const r = await getLibrary(userRef, tabFilter(state.tab), state.items.length);
+    const r = await getLibrary(userRef, tabFilter(state.tab), state.sort, state.items.length);
     if (r.kind === "error") {
       console.error(r.message);
       updateReady((ready) => (ready.load === load ? { ...ready, more: "error" } : ready));
@@ -158,7 +166,7 @@ export function LibraryGrid({
     case "loading":
       return <Skeleton />;
     case "error":
-      if (state.tab !== tab) return <Skeleton />; // ошибка была у другой вкладки
+      if (state.tab !== tab || state.sort !== sort) return <Skeleton />; // ошибка была у другого списка
       return (
         <div role="alert" className="max-w-80">
           <p className="mb-5">Не удалось загрузить библиотеку.</p>
@@ -168,7 +176,7 @@ export function LibraryGrid({
         </div>
       );
     case "ready": {
-      const stale = state.tab !== tab; // на экране ещё прежняя вкладка
+      const stale = state.tab !== tab || state.sort !== sort; // на экране ещё прежний список
       return (
         // Приглушаем с задержкой: быстрый ответ успеет прийти раньше, и ничего не мигнёт
         <div
@@ -187,6 +195,18 @@ export function LibraryGrid({
             />
           )}
           {state.items.length === 0 && !state.hasMore && !stale && empty}
+          {/* Один тайтл сортировать не с чем */}
+          {(state.items.length > 1 || stale) && (
+            <div className="mb-6 w-44">
+              <Select label="Сортировка" value={sort} onChange={(v) => onSort(parseSort(v))}>
+                {sorts.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <ul className={gridClass}>
             {state.items.map((item) => (
               <li key={item.title.id}>

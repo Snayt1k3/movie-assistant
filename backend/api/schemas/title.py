@@ -12,6 +12,9 @@ from schemas.review import ReviewOut
 
 # верхняя граница — bigint в базе
 TitleId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+EpisodeId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+# smallint в базе
+SeasonNumber = Annotated[int, Path(ge=0, le=2**15 - 1)]
 
 SearchQuery = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
 Year = Annotated[int, Field(ge=1870, le=2100)]

@@ -5,7 +5,12 @@ from exceptions.auth import (
     InvalidEmailTokenError,
     WrongPasswordError,
 )
-from exceptions.library import NoEpisodeError, NotInLibraryError
+from exceptions.library import (
+    EpisodeNotAiredError,
+    EpisodeNotFoundError,
+    NoEpisodeError,
+    NotInLibraryError,
+)
 from exceptions.limits import TooManyRequestsError
 from exceptions.reviews import ReviewNotFoundError
 from exceptions.titles import TitleNotFoundError
@@ -20,6 +25,8 @@ __all__ = [
     "AuthError",
     "CannotFollowSelfError",
     "EmailTakenError",
+    "EpisodeNotAiredError",
+    "EpisodeNotFoundError",
     "InvalidAccessTokenError",
     "InvalidEmailTokenError",
     "NoEpisodeError",

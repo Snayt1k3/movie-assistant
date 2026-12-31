@@ -234,19 +234,61 @@ class TitleExternalIdRepo(SQLAlchemyRepository[TitleExternalId]):
             await self.session.execute(insert(self.model).values(objs).on_conflict_do_nothing())
 
 
+@dataclass(frozen=True, slots=True)
+class SeasonProgress:
+    season: int
+    episodes: int
+    # сколько серий можно отметить, вместе с отмеченными
+    aired: int
+    watched: int
+
+
 class EpisodeRepo(SQLAlchemyRepository[Episode]):
     model = Episode
+
+    async def list_seasons(
+        self, title_id: int, user_id: int | None, *, include_undated: bool
+    ) -> list[SeasonProgress]:
+        """Сезоны тайтла по порядку. Без user_id отмеченных серий нет."""
+        watched = self._watched_by(user_id)
+        stmt = (
+            select(
+                self.model.season,
+                func.count(),
+                func.count().filter(or_(watched, self._aired(include_undated))),
+                func.count().filter(watched),
+            )
+            .where(self.model.title_id == title_id)
+            .group_by(self.model.season)
+            .order_by(self.model.season)
+        )
+        res = await self.session.execute(stmt)
+        return [SeasonProgress(*row) for row in res.tuples()]
+
+    async def list_season(
+        self, title_id: int, season: int, user_id: int | None, *, include_undated: bool
+    ) -> list[tuple[Episode, bool, bool]]:
+        """Серии сезона по порядку. Второе значение — вышла ли серия, третье — отмечена ли."""
+        aired = func.coalesce(self._aired(include_undated), False)
+        stmt = (
+            select(self.model, aired, self._watched_by(user_id))
+            .where(self.model.title_id == title_id, self.model.season == season)
+            .order_by(self.model.rank)
+        )
+        res = await self.session.execute(stmt)
+        return list(res.tuples().all())
 
     async def next_aired(
         self, title_id: int, after_rank: int, *, include_undated: bool
     ) -> Episode | None:
         """Первая вышедшая серия после after_rank."""
-        aired = self.model.air_date <= func.now()
-        if include_undated:
-            aired = or_(aired, self.model.air_date.is_(None))
         stmt = (
             select(self.model)
-            .where(self.model.title_id == title_id, self.model.rank > after_rank, aired)
+            .where(
+                self.model.title_id == title_id,
+                self.model.rank > after_rank,
+                self._aired(include_undated),
+            )
             .order_by(self.model.rank)
             .limit(1)
         )
@@ -290,6 +332,15 @@ class EpisodeRepo(SQLAlchemyRepository[Episode]):
         )
         res = await self.session.execute(stmt)
         return list(res.tuples().all())
+
+    def _aired(self, include_undated: bool) -> ColumnElement[bool]:
+        aired = self.model.air_date <= func.now()
+        return or_(aired, self.model.air_date.is_(None)) if include_undated else aired
+
+    def _watched_by(self, user_id: int | None) -> ColumnElement[bool]:
+        return exists().where(
+            UserEpisode.episode_id == self.model.id, UserEpisode.user_id == user_id
+        )
 
     async def upsert_many(self, objs: list[dict]) -> None:
         """Создать серии или обновить существующие по (title_id, season, number)."""

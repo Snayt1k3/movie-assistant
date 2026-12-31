@@ -25,7 +25,7 @@ export function WatchingRail({ profile, version, onChanged, notify }: Props) {
   // Ряд не сбрасываем на время запроса: при обновлении карточки остаются на месте
   useEffect(() => {
     let cancelled = false;
-    getLibrary(userRef, { status: "watching" }, 0).then((r) => {
+    getLibrary(userRef, { status: "watching" }, "updated", 0).then((r) => {
       if (cancelled) return;
       if (r.kind === "ok") setItems(r.data.items);
       else console.error(r.message); // без ряда страница остаётся рабочей

@@ -1,6 +1,7 @@
 from collections.abc import Callable
 
 from exceptions import TitleNotFoundError
+from schemas.episode import EpisodeOut, EpisodeState, SeasonEpisode, SeasonOut
 from schemas.library import LibraryItemOut, TitleShort
 from schemas.pagination import Page
 from schemas.review import ReviewOut
@@ -16,6 +17,7 @@ from utils.genres import GENRE_NAMES
 
 from common.interfaces import AbstractUow
 from common.models import Title, User
+from common.models.enums import FINISHED_STATUSES
 from common.repositories.catalog import TitleFilters
 
 
@@ -70,9 +72,7 @@ class TitleService:
 
     async def get_page(self, title_id: int, viewer: User | None) -> TitlePageOut:
         async with self.uow() as uow:
-            title = await uow.titles.find_one(id=title_id)
-            if title is None:
-                raise TitleNotFoundError
+            title = await self._find(uow, title_id)
             entry = review = None
             if viewer is not None:
                 entry = await uow.user_titles.find_one(user_id=viewer.id, title_id=title_id)
@@ -83,6 +83,48 @@ class TitleService:
             entry=LibraryItemOut.from_entry(entry, title) if entry else None,
             review=ReviewOut.from_row(review) if review else None,
         )
+
+    async def seasons(self, title_id: int, viewer: User | None) -> list[SeasonOut]:
+        async with self.uow() as uow:
+            title = await self._find(uow, title_id)
+            seasons = await uow.episodes.list_seasons(
+                title_id,
+                viewer.id if viewer else None,
+                include_undated=title.status in FINISHED_STATUSES,
+            )
+        return [
+            SeasonOut(season=s.season, episodes=s.episodes, aired=s.aired, watched=s.watched)
+            for s in seasons
+        ]
+
+    async def season_episodes(
+        self, title_id: int, season: int, viewer: User | None
+    ) -> list[SeasonEpisode]:
+        async with self.uow() as uow:
+            title = await self._find(uow, title_id)
+            rows = await uow.episodes.list_season(
+                title_id,
+                season,
+                viewer.id if viewer else None,
+                include_undated=title.status in FINISHED_STATUSES,
+            )
+        return [
+            SeasonEpisode(episode=EpisodeOut.from_episode(episode), state=_state(aired, watched))
+            for episode, aired, watched in rows
+        ]
+
+    @staticmethod
+    async def _find(uow: AbstractUow, title_id: int) -> Title:
+        title = await uow.titles.find_one(id=title_id)
+        if title is None:
+            raise TitleNotFoundError
+        return title
+
+
+def _state(aired: bool, watched: bool) -> EpisodeState:
+    if watched:
+        return EpisodeState.watched
+    return EpisodeState.aired if aired else EpisodeState.upcoming
 
 
 async def _find_entries(

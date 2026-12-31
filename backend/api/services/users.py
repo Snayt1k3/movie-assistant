@@ -90,6 +90,7 @@ class UserService:
                 owner.id,
                 status=params.status,
                 favorite=params.favorite,
+                sort=params.sort,
                 limit=params.limit + 1,
                 offset=params.offset,
             )

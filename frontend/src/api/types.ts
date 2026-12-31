@@ -5,11 +5,14 @@ type S = components["schemas"];
 export type LibraryItem = S["LibraryItemOut"];
 export type LibraryStatus = S["LibraryStatus"];
 export type LibraryUpdate = S["LibraryUpdateIn"];
+export type LibrarySort = S["LibrarySort"];
 export type LibraryPage = S["Page_LibraryItemOut_"];
 
 export type UpNextItem = S["UpNextItem"];
 export type CalendarItem = S["CalendarItem"];
 export type EpisodeState = S["EpisodeState"];
+export type Season = S["SeasonOut"];
+export type SeasonEpisode = S["SeasonEpisode"];
 export type ReleaseItem = S["ReleaseItem"];
 export type Releases = S["Releases"];
 export type WatchPeriod = S["WatchPeriod"];

@@ -1,17 +1,9 @@
 import { z } from "zod";
 import { getParsed } from "./authed";
+import { EpisodeSchema } from "./episodes";
 import { LibraryItemSchema, TitleShortSchema } from "./library";
 import type { ApiResult } from "./result";
 import type { CalendarItem, ReleaseItem, Releases, UpNextItem } from "./types";
-
-const EpisodeSchema = z.object({
-  id: z.number(),
-  season: z.number(),
-  number: z.number(),
-  name: z.string().nullable(),
-  air_date: z.string().nullable(), // только день: «2026-12-11»
-  runtime_min: z.number().nullable(),
-});
 
 const UpNextSchema = z.array(
   z.object({

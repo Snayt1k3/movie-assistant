@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from common.models import Title, UserTitle
 from common.models.enums import LibraryStatus, TitleCategory, TitleStatus, TitleType
+from common.repositories.tracking import LibrarySort
 from schemas.pagination import PageParams
 
 
@@ -72,3 +73,4 @@ class LibraryUpdateIn(BaseModel):
 class LibraryParams(PageParams):
     status: LibraryStatus | None = None
     favorite: bool | None = None
+    sort: LibrarySort = LibrarySort.updated

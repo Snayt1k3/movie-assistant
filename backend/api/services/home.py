@@ -2,10 +2,9 @@ import datetime
 from collections.abc import Callable
 from zoneinfo import ZoneInfo
 
+from schemas.episode import EpisodeOut, EpisodeState
 from schemas.home import (
     CalendarItem,
-    EpisodeOut,
-    EpisodeState,
     ReleaseItem,
     Releases,
     UpNextItem,

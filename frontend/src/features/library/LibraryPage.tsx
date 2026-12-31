@@ -8,6 +8,7 @@ import type { NoticeValue } from "../../components/Notice";
 import { LibraryGrid } from "./LibraryGrid";
 import { LibraryTabs } from "./LibraryTabs";
 import { focusSearch } from "../search/focusSearch";
+import { useLibrarySort, withSort } from "./sort";
 import { emptyTexts, parseTab, tabs } from "./tabs";
 
 type Props = { user: User };
@@ -16,6 +17,7 @@ export function LibraryPage({ user }: Props) {
   const userRef = String(user.id);
   const [searchParams] = useSearchParams();
   const tab = parseTab(searchParams.get("tab"));
+  const [sort, setSort] = useLibrarySort();
   const [counts, setCounts] = useState<LibraryCounts | null>(null);
   const [version, setVersion] = useState(0); // растёт с каждым изменением библиотеки
   const [notice, setNotice] = useState<NoticeValue | null>(null);
@@ -37,11 +39,18 @@ export function LibraryPage({ user }: Props) {
       {/* min-h-dvh: короткий список не должен укорачивать страницу и сбивать прокрутку */}
       <main className="min-h-dvh pt-6 pb-16">
         <h1 className="text-text mb-6 font-serif text-4xl">Библиотека</h1>
-        <LibraryTabs items={tabs} current={tab} counts={counts} to={(t) => `/library?tab=${t}`} />
+        <LibraryTabs
+          items={tabs}
+          current={tab}
+          counts={counts}
+          to={(t) => withSort("/library", { tab: t }, sort)}
+        />
         <div className="mt-8">
           <LibraryGrid
             userRef={userRef}
             tab={tab}
+            sort={sort}
+            onSort={setSort}
             editable
             empty={
               <p>

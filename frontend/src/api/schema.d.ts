@@ -336,6 +336,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/me/library/{title_id}/episodes/{episode_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Up To
+         * @description Отметить серию и все вышедшие до неё. Если тайтла нет в библиотеке, он добавится.
+         */
+        put: operations["mark_up_to_api_v1_users_me_library__title_id__episodes__episode_id__put"];
+        post?: never;
+        /**
+         * Unmark From
+         * @description Снять отметки с серии и всех после неё.
+         */
+        delete: operations["unmark_from_api_v1_users_me_library__title_id__episodes__episode_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me/reviews/{title_id}": {
         parameters: {
             query?: never;
@@ -551,6 +575,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/titles/{title_id}/seasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Seasons
+         * @description Сезоны с прогрессом зрителя. У фильма список пустой.
+         */
+        get: operations["seasons_api_v1_titles__title_id__seasons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/titles/{title_id}/seasons/{season}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Season Episodes
+         * @description Все серии сезона по порядку.
+         */
+        get: operations["season_episodes_api_v1_titles__title_id__seasons__season__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/titles/{title_id}/reviews": {
         parameters: {
             query?: never;
@@ -680,6 +744,11 @@ export interface components {
             /** @default planned */
             status: components["schemas"]["LibraryStatus"];
         };
+        /**
+         * LibrarySort
+         * @enum {string}
+         */
+        LibrarySort: "updated" | "rating" | "title" | "year";
         /**
          * LibraryStatus
          * @enum {string}
@@ -907,6 +976,22 @@ export interface components {
         ReviewSavedOut: {
             review: components["schemas"]["ReviewOut"];
             entry: components["schemas"]["LibraryItemOut"] | null;
+        };
+        /** SeasonEpisode */
+        SeasonEpisode: {
+            episode: components["schemas"]["EpisodeOut"];
+            state: components["schemas"]["EpisodeState"];
+        };
+        /** SeasonOut */
+        SeasonOut: {
+            /** Season */
+            season: number;
+            /** Episodes */
+            episodes: number;
+            /** Aired */
+            aired: number;
+            /** Watched */
+            watched: number;
         };
         /**
          * TitleCategory
@@ -1510,6 +1595,7 @@ export interface operations {
                 offset?: number;
                 status?: components["schemas"]["LibraryStatus"] | null;
                 favorite?: boolean | null;
+                sort?: components["schemas"]["LibrarySort"];
             };
             header?: never;
             path: {
@@ -1835,6 +1921,70 @@ export interface operations {
             header?: never;
             path: {
                 title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_up_to_api_v1_users_me_library__title_id__episodes__episode_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+                episode_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_from_api_v1_users_me_library__title_id__episodes__episode_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+                episode_id: number;
             };
             cookie?: never;
         };
@@ -2213,6 +2363,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TitlePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seasons_api_v1_titles__title_id__seasons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    season_episodes_api_v1_titles__title_id__seasons__season__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+                season: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonEpisode"][];
                 };
             };
             /** @description Validation Error */

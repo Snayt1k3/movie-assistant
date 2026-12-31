@@ -1,11 +1,17 @@
 import datetime
 from collections.abc import Callable
 
-from exceptions import NoEpisodeError, NotInLibraryError, TitleNotFoundError
+from exceptions import (
+    EpisodeNotAiredError,
+    EpisodeNotFoundError,
+    NoEpisodeError,
+    NotInLibraryError,
+    TitleNotFoundError,
+)
 from schemas.library import LibraryItemOut
 
 from common.interfaces import AbstractUow
-from common.models import Title, UserTitle
+from common.models import Episode, Title, UserTitle
 from common.models.enums import FINISHED_STATUSES, LibraryStatus
 
 
@@ -59,24 +65,45 @@ class LibraryService:
             await uow.user_episodes.add_one(
                 user_id=user_id, episode_id=episode.id, title_id=title_id
             )
-            is_last = finished and not await uow.episodes.exists_after(title_id, episode.rank)
-            status = LibraryStatus.completed if is_last else LibraryStatus.watching
+            status = await self._status_after(uow, title, episode.rank)
             return await self._save_progress(uow, entry, title, episode.rank, status)
+
+    async def mark_up_to(self, user_id: int, title_id: int, episode_id: int) -> LibraryItemOut:
+        """
+        Отметить серию и все вышедшие до неё. Тайтл не из библиотеки добавится.
+
+        Статус меняется так же, как в mark_next_episode.
+        """
+        async with self.uow() as uow:
+            episode = await self._episode(uow, title_id, episode_id)
+            await uow.user_titles.add_ignore_conflict(user_id, title_id)
+            entry, title = await self._lock(uow, user_id, title_id)
+            if not self._is_aired(episode, title):
+                raise EpisodeNotAiredError
+
+            await uow.user_episodes.add_up_to(user_id, title_id, episode.rank)
+            rank = max(entry.progress_rank, episode.rank)
+            status = await self._status_after(uow, title, rank)
+            return await self._save_progress(uow, entry, title, rank, status)
+
+    async def unmark_from(self, user_id: int, title_id: int, episode_id: int) -> LibraryItemOut:
+        """Снять отметки с серии и всех после неё; «просмотрено» станет «смотрю»."""
+        async with self.uow() as uow:
+            episode = await self._episode(uow, title_id, episode_id)
+            entry, title = await self._lock(uow, user_id, title_id)
+            await uow.user_episodes.delete_from(user_id, title_id, episode.rank)
+            return await self._save_unmarked(uow, entry, title)
 
     async def unmark_last_episode(self, user_id: int, title_id: int) -> LibraryItemOut:
         """Снять отметку с последней просмотренной серии; «просмотрено» станет «смотрю»."""
         async with self.uow() as uow:
             entry, title = await self._lock(uow, user_id, title_id)
-            watched = await uow.user_episodes.list_last(user_id, title_id, limit=2)
-            if not watched:
+            last = await uow.user_episodes.list_last(user_id, title_id, limit=1)
+            if not last:
                 raise NoEpisodeError
 
-            await uow.user_episodes.delete_many(user_id=user_id, episode_id=watched[0].id)
-            rank = watched[1].rank if len(watched) > 1 else 0
-            status = entry.status
-            if status == LibraryStatus.completed:
-                status = LibraryStatus.watching
-            return await self._save_progress(uow, entry, title, rank, status)
+            await uow.user_episodes.delete_many(user_id=user_id, episode_id=last[0].id)
+            return await self._save_unmarked(uow, entry, title)
 
     async def _lock(self, uow: AbstractUow, user_id: int, title_id: int) -> tuple[UserTitle, Title]:
         # блокировка строки: двойной клик по «+1» отметит две разные серии, а не упадёт
@@ -84,6 +111,39 @@ class LibraryService:
         if row is None:
             raise NotInLibraryError
         return row
+
+    @staticmethod
+    async def _episode(uow: AbstractUow, title_id: int, episode_id: int) -> Episode:
+        episode = await uow.episodes.find_one(id=episode_id, title_id=title_id)
+        if episode is None:
+            raise EpisodeNotFoundError
+        return episode
+
+    @staticmethod
+    def _is_aired(episode: Episode, title: Title) -> bool:
+        if episode.air_date is None:
+            return title.status in FINISHED_STATUSES
+        return episode.air_date <= datetime.datetime.now(datetime.UTC)
+
+    @staticmethod
+    async def _status_after(uow: AbstractUow, title: Title, rank: int) -> LibraryStatus:
+        """Статус, когда просмотрено до серии rank."""
+        if title.status in FINISHED_STATUSES and not await uow.episodes.exists_after(
+            title.id, rank
+        ):
+            return LibraryStatus.completed
+        return LibraryStatus.watching
+
+    async def _save_unmarked(
+        self, uow: AbstractUow, entry: UserTitle, title: Title
+    ) -> LibraryItemOut:
+        """Сохранить прогресс после снятия отметок."""
+        last = await uow.user_episodes.list_last(entry.user_id, entry.title_id, limit=1)
+        rank = last[0].rank if last else 0
+        status = entry.status
+        if status == LibraryStatus.completed:
+            status = LibraryStatus.watching
+        return await self._save_progress(uow, entry, title, rank, status)
 
     async def _save_progress(
         self, uow: AbstractUow, entry: UserTitle, title: Title, rank: int, status: LibraryStatus
