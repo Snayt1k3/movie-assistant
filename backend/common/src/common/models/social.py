@@ -1,0 +1,135 @@
+import datetime
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    PrimaryKeyConstraint,
+    SmallInteger,
+    Text,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from common.models.base import Base, CreatedAtMixin, IdMixin
+from common.models.enums import Visibility, visibility_enum
+
+
+class Follow(CreatedAtMixin, Base):
+    __tablename__ = "follows"
+    __table_args__ = (
+        CheckConstraint("follower_id <> followee_id", name="not_self"),
+        Index("ix_follows_followee", "followee_id"),
+    )
+
+    follower_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    followee_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class Review(IdMixin, CreatedAtMixin, Base):
+    __tablename__ = "reviews"
+    __table_args__ = (
+        CheckConstraint("rating between 1 and 10", name="rating_range"),
+        Index(
+            "uq_reviews_one_per_title",
+            "user_id",
+            "title_id",
+            unique=True,
+            postgresql_where=text("deleted_at is null"),
+        ),
+        Index(
+            "ix_reviews_title",
+            "title_id",
+            text("created_at desc"),
+            postgresql_where=text("deleted_at is null"),
+        ),
+    )
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    title_id: Mapped[int] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
+    body: Mapped[str] = mapped_column(Text)
+    rating: Mapped[int | None] = mapped_column(SmallInteger)
+    spoiler_rank: Mapped[int] = mapped_column(server_default="0")
+    visibility: Mapped[Visibility] = mapped_column(
+        visibility_enum, server_default=Visibility.public
+    )
+    edited_at: Mapped[datetime.datetime | None]
+    deleted_at: Mapped[datetime.datetime | None]
+
+
+class Comment(IdMixin, CreatedAtMixin, Base):
+    __tablename__ = "comments"
+    __table_args__ = (
+        Index(
+            "ix_comments_subject",
+            "subject_type",
+            "subject_id",
+            "created_at",
+            postgresql_where=text("deleted_at is null"),
+        ),
+    )
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    subject_type: Mapped[str] = mapped_column(Text)  # SubjectType
+    subject_id: Mapped[int] = mapped_column(BigInteger)
+    # комментарий, на который отвечают
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("comments.id", ondelete="SET NULL"))
+    title_id: Mapped[int | None] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
+    body: Mapped[str] = mapped_column(Text)
+    spoiler_rank: Mapped[int] = mapped_column(server_default="0")
+    deleted_at: Mapped[datetime.datetime | None]
+
+
+class Reaction(CreatedAtMixin, Base):
+    __tablename__ = "reactions"
+    __table_args__ = (Index("ix_reactions_subject", "subject_type", "subject_id"),)
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    subject_type: Mapped[str] = mapped_column(Text, primary_key=True)  # SubjectType
+    subject_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text, primary_key=True, server_default="like")
+
+
+class ActivityEvent(Base):
+    """Событие ленты. Таблица партиционирована по месяцам, партиции создаёт cron."""
+
+    __tablename__ = "activity_events"
+    __table_args__ = (
+        PrimaryKeyConstraint("id", "created_at"),
+        Index(
+            "ix_activity_events_actor",
+            "actor_id",
+            text("created_at desc"),
+            postgresql_where=text("hidden_at is null"),
+        ),
+        # лента всех людей
+        Index(
+            "ix_activity_events_recent",
+            text("created_at desc"),
+            text("id desc"),
+            postgresql_where=text("hidden_at is null"),
+        ),
+        {"postgresql_partition_by": "RANGE (created_at)"},
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, autoincrement=True)
+    actor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    type: Mapped[str] = mapped_column(Text)  # ActivityType
+    title_id: Mapped[int | None] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
+    subject_id: Mapped[int | None] = mapped_column(BigInteger)
+    payload: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    spoiler_rank: Mapped[int] = mapped_column(server_default="0")
+    visibility: Mapped[Visibility] = mapped_column(
+        visibility_enum, server_default=Visibility.public
+    )
+    hidden_at: Mapped[datetime.datetime | None]
+    created_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())

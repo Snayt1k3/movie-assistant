@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState } from "react";
+import type { Genre } from "../../api/types";
+import { QueryField } from "../../components/QueryField";
+import { Select } from "../../components/Select";
+import {
+  catalogQuery,
+  categories,
+  countries,
+  genreLabels,
+  genres,
+  hiddenCount,
+  noFilters,
+  orderedYears,
+  parseSort,
+  ratings,
+  sorts,
+  years,
+} from "./filters";
+import type { Filters } from "./filters";
+
+type Props = { filters: Filters; onChange: (filters: Filters) => void };
+
+export function CatalogFilters({ filters, onChange }: Props) {
+  const [open, setOpen] = useState(false); // списки на телефоне; на широком экране видны всегда
+  const hidden = hiddenCount(filters);
+  const genresRef = useRef<HTMLDivElement>(null);
+
+  // Открыли ссылку с жанром, а на телефоне он за краем ряда. Только при открытии: потом ряд
+  // двигался бы под пальцем. Не scrollIntoView: вместе с рядом поехала бы вся страница
+  useEffect(() => {
+    const row = genresRef.current;
+    const chosen = row?.querySelector("[aria-pressed=true]");
+    if (!row || !chosen) return;
+    const rowBox = row.getBoundingClientRect();
+    const box = chosen.getBoundingClientRect();
+    row.scrollLeft += box.left + box.width / 2 - (rowBox.left + rowBox.width / 2);
+  }, []);
+
+  function change(part: Partial<Filters>) {
+    onChange({ ...filters, ...part });
+  }
+
+  function toggleGenre(genre: Genre) {
+    change({
+      genres: filters.genres.includes(genre)
+        ? filters.genres.filter((g) => g !== genre)
+        : [...filters.genres, genre],
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 md:flex-row">
+        <QueryField label="Название" q={filters.q} onSearch={(q) => change({ q })} />
+        <div
+          role="group"
+          aria-label="Что искать"
+          className="bg-surface flex gap-1 rounded-xl p-1 ring-1 ring-white/8 ring-inset"
+        >
+          {categories.map(({ value, label }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={value === filters.category}
+              onClick={() => change({ category: value })}
+              className="text-subtle hover:text-text aria-pressed:bg-line aria-pressed:text-text focus-visible:outline-accent h-10 flex-1 cursor-pointer rounded-[9px] px-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 aria-pressed:font-bold md:px-4"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* На телефоне жанры — одной строкой, которая прокручивается до края экрана */}
+      <div
+        ref={genresRef}
+        role="group"
+        aria-label="Жанры"
+        className="-mx-5 flex [scrollbar-width:none] gap-2 overflow-x-auto px-5 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0"
+      >
+        {genres.map((genre) => (
+          <button
+            key={genre}
+            type="button"
+            aria-pressed={filters.genres.includes(genre)}
+            onClick={() => toggleGenre(genre)}
+            className="bg-surface hover:text-text focus-visible:outline-accent aria-pressed:bg-accent aria-pressed:text-on-accent h-10 shrink-0 cursor-pointer rounded-full px-3.5 text-[13px] font-semibold ring-1 ring-white/8 transition-shadow ring-inset hover:ring-white/24 focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:ring-0 md:h-9"
+          >
+            {genreLabels[genre]}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="rounded-control bg-surface text-text focus-visible:outline-accent h-11 cursor-pointer text-sm font-bold ring-1 ring-white/8 ring-inset focus-visible:outline-2 md:hidden"
+      >
+        {open ? "Скрыть фильтры" : "Годы, страна, оценка"}
+        {!open && hidden > 0 && <span className="text-accent"> · {hidden}</span>}
+      </button>
+
+      <div
+        className={`${open ? "grid" : "hidden"} grid-cols-2 gap-x-3 gap-y-3.5 md:flex md:flex-wrap md:items-end`}
+      >
+        <Select
+          label="Год с"
+          value={filters.yearFrom}
+          onChange={(v) => change(orderedYears(toNumber(v), filters.yearTo))}
+        >
+          <option value="">Любой</option>
+          {years.map((year) => (
+            <option key={year}>{year}</option>
+          ))}
+        </Select>
+        <Select
+          label="Год по"
+          value={filters.yearTo}
+          onChange={(v) => change(orderedYears(filters.yearFrom, toNumber(v)))}
+        >
+          <option value="">Любой</option>
+          {years.map((year) => (
+            <option key={year}>{year}</option>
+          ))}
+        </Select>
+        <Select
+          label="Страна"
+          value={filters.country}
+          onChange={(v) => change({ country: v === "" ? null : v })}
+        >
+          <option value="">Любая</option>
+          {countries.map(({ code, label }) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Оценка TMDB"
+          value={filters.ratingFrom}
+          onChange={(v) => change({ ratingFrom: toNumber(v) })}
+        >
+          <option value="">Любая</option>
+          {ratings.map((rating) => (
+            <option key={rating} value={rating}>
+              от {rating}
+            </option>
+          ))}
+        </Select>
+        {/* При поиске по названию порядок задаёт совпадение */}
+        {filters.q === "" && (
+          <Select
+            label="Сначала"
+            value={filters.sort}
+            onChange={(v) => change({ sort: parseSort(v) })}
+          >
+            {sorts.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        )}
+        {catalogQuery(filters) !== "" && (
+          <button
+            type="button"
+            onClick={() => onChange(noFilters)}
+            className="text-accent hover:text-accent-hover focus-visible:outline-accent h-11 cursor-pointer self-end rounded-sm px-2 text-sm font-bold focus-visible:outline-2"
+          >
+            Сбросить всё
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function toNumber(value: string): number | null {
+  return value === "" ? null : Number(value);
+}

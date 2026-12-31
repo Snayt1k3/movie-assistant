@@ -1,0 +1,2 @@
+class TitleNotFoundError(Exception):
+    pass

@@ -1,0 +1,13 @@
+[project]
+name = "cron"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "common",
+    "apscheduler>=3.10,<4",
+    "httpx>=0.27",
+    "redis>=5",
+]
+
+[tool.uv.sources]
+common = { workspace = true }

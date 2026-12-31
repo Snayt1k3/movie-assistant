@@ -1,0 +1,52 @@
+services:
+  migrate:
+    build: { context: ., dockerfile: api/Dockerfile }
+    env_file: .env
+    working_dir: /backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: api/Dockerfile }
+    env_file: .env
+    environment:
+      # пока почтовый сервис в .env не указан, письма ловит mailpit: http://localhost:8025
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURITY: ${SMTP_SECURITY:-none}
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  cron:
+    build: { context: ., dockerfile: cron/Dockerfile }
+    env_file: .env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: seans
+      POSTGRES_PASSWORD: seans
+      POSTGRES_DB: seans
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seans"]
+      interval: 2s
+      retries: 15
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+/* Токены из design/Main.dc.html. Каждый --color-X даёт классы bg-X, text-X, ring-X… */
+@theme {
+  --color-bg: #0a0a0c;
+  --color-surface: #131217; /* карточка */
+  --color-raised: #1c1b21; /* поле ввода */
+  --color-sunken: #17161c; /* заглушка постера, тёмная кнопка «Вы подписаны» */
+  --color-tag: #1f1e25; /* тег «Подписан на вас», круг замка */
+  --color-accent: #e9b15a;
+  --color-accent-hover: #f3c87f;
+  --color-on-accent: #17120a; /* текст на акцентной кнопке */
+  --color-text: #f5f3f7; /* заголовки, введённый текст */
+  --color-muted: #a19dab; /* основной текст */
+  --color-subtle: #8c8798; /* подписи полей */
+  --color-faint: #6e6a78;
+  --color-danger: #e5736a; /* в макете нет — тёплый красный, контраст ~6:1 на surface */
+  --color-success: #7bc49a;
+  --color-line: #26242c; /* разделители, пустая часть полосы прогресса */
+
+  /* Статусы библиотеки: точки на чипах, статусная полоса профиля */
+  --color-status-watching: #e9b15a;
+  --color-status-planned: #8b93d6;
+  --color-status-completed: #7bc49a;
+  --color-status-on-hold: #5e5a68;
+  --color-status-dropped: #c46a5a;
+
+  --font-sans: Manrope, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+
+  --radius-control: 14px; /* кнопка и поле → rounded-control */
+  --radius-card: 22px; /* → rounded-card */
+  --radius-thumb: 10px; /* постер в узкой карточке */
+  --radius-tile: 18px; /* плитка статистики на телефоне */
+}
+
+/* Засветка на аватаре без картинки: яркий центр пятна (-fg) и его тёмный край.
+   static — переменные попадают в CSS всегда: их берут через var() в style, а не классами */
+@theme static {
+  --color-avatar-1: #3a2c17;
+  --color-avatar-1-fg: #e9b15a;
+  --color-avatar-2: #1e3532;
+  --color-avatar-2-fg: #8fd3c4;
+  --color-avatar-3: #2d2340;
+  --color-avatar-3-fg: #c3a9ea;
+  --color-avatar-4: #232b45;
+  --color-avatar-4-fg: #9aa8e8;
+  --color-avatar-5: #3a2226;
+  --color-avatar-5-fg: #e59a8a;
+  --color-avatar-6: #2a3320;
+  --color-avatar-6-fg: #b5cf8a;
+}
+
+/* тёмные автозаполнение и скроллбар */
+html {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-bg text-muted font-sans antialiased;
+  /* Слои «на всю ширину» (w-screen) шире страницы на полосу прокрутки. clip, а не hidden:
+     hidden делает body прокручиваемым контейнером и ломает sticky у шапки */
+  overflow-x: clip;
+}
