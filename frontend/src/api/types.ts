@@ -40,6 +40,7 @@ export type CommentIn = S["CommentIn"];
 export type Like = S["LikeOut"];
 
 export type FeedPage = S["FeedPage"];
+export type FeedKind = S["FeedKind"];
 export type FeedItem = FeedPage["items"][number];
 
 export type Notification = S["NotificationOut"];
@@ -48,8 +49,8 @@ export type UnreadCount = S["UnreadCount"];
 
 export type User = S["UserOut"];
 export type UserShort = S["UserShort"];
-export type UserSearchItem = S["UserSearchItem"];
-export type UserSearchPage = S["Page_UserSearchItem_"];
+export type UserListItem = S["UserListItem"];
+export type UserListPage = S["Page_UserListItem_"];
 export type UserUpdate = S["UserUpdateIn"];
 export type Visibility = S["Visibility"];
 export type Profile = S["ProfileOut"];

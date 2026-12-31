@@ -111,6 +111,13 @@ class ActivityEvent(Base):
             text("created_at desc"),
             postgresql_where=text("hidden_at is null"),
         ),
+        # лента всех людей
+        Index(
+            "ix_activity_events_recent",
+            text("created_at desc"),
+            text("id desc"),
+            postgresql_where=text("hidden_at is null"),
+        ),
         {"postgresql_partition_by": "RANGE (created_at)"},
     )
 

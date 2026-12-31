@@ -131,8 +131,8 @@ export function ReviewList({ source, heading, editable, empty, onChanged }: Prop
         <>
           <ul className={gridClass}>
             {state.items.map((review) => (
-              <li key={review.id} className="flex">
-                <div className="flex w-full flex-col [&>article]:flex-1">
+              <li key={review.id} className="flex min-w-0">
+                <div className="flex w-full min-w-0 flex-col [&>article]:flex-1">
                   <ReviewCard
                     review={review}
                     heading={heading}

@@ -15,11 +15,10 @@ from schemas.review import ReviewOut
 from schemas.user import (
     AccountDeleteIn,
     ProfileOut,
+    UserListItem,
     UserOut,
     UserRef,
-    UserSearchItem,
     UserSearchParams,
-    UserShort,
     UserUpdateIn,
 )
 
@@ -30,7 +29,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 @router.get("")
 async def search(
     params: Annotated[UserSearchParams, Query()], user: CurrentUser, users: UserServiceDep
-) -> Page[UserSearchItem]:
+) -> Page[UserListItem]:
     """Поиск людей по username и имени. Себя и профилей «только я» в выдаче нет."""
     return await users.search(user, params)
 
@@ -107,7 +106,7 @@ async def followers(
     params: Annotated[PageParams, Query()],
     viewer: OptionalUser,
     users: UserServiceDep,
-) -> Page[UserShort]:
+) -> Page[UserListItem]:
     try:
         return await users.followers(user_ref, viewer, params)
     except UserNotFoundError as e:
@@ -122,7 +121,7 @@ async def following(
     params: Annotated[PageParams, Query()],
     viewer: OptionalUser,
     users: UserServiceDep,
-) -> Page[UserShort]:
+) -> Page[UserListItem]:
     try:
         return await users.following(user_ref, viewer, params)
     except UserNotFoundError as e:

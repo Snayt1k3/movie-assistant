@@ -15,7 +15,7 @@ from pydantic import (
 )
 
 from common.models.enums import LibraryStatus, Visibility
-from common.repositories.identity import UserSearchRow
+from common.repositories.identity import UserRow
 from schemas.pagination import PageParams
 
 # первая буква обязательна: так username не спутать с числовым id в /users/{ref}
@@ -71,12 +71,12 @@ class UserSearchParams(PageParams):
         return value.removeprefix("@").lstrip()
 
 
-class UserSearchItem(UserShort):
-    # подписан ли на человека тот, кто ищет
+class UserListItem(UserShort):
+    # подписан ли на человека зритель
     is_following: bool
 
     @classmethod
-    def from_row(cls, row: UserSearchRow) -> Self:
+    def from_row(cls, row: UserRow) -> Self:
         short = UserShort.model_validate(row.user)
         return cls(**short.model_dump(), is_following=row.is_following)
 

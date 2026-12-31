@@ -29,8 +29,9 @@ from common.models import (
     User,
     UserTitle,
 )
-from common.models.enums import ActivityType, LibraryStatus, SubjectType, Visibility
+from common.models.enums import ActivityType, FeedKind, LibraryStatus, SubjectType, Visibility
 from common.repositories.base import SQLAlchemyRepository
+from common.repositories.identity import UserRow, followed_by
 
 
 class FollowRepo(SQLAlchemyRepository[Follow]):
@@ -47,14 +48,18 @@ class FollowRepo(SQLAlchemyRepository[Follow]):
         following = await self._count_users(self.model.followee_id, self.model.follower_id, user_id)
         return followers, following
 
-    async def list_followers(self, user_id: int, *, limit: int, offset: int) -> list[User]:
+    async def list_followers(
+        self, user_id: int, viewer_id: int | None, *, limit: int, offset: int
+    ) -> list[UserRow]:
         return await self._list_users(
-            self.model.follower_id, self.model.followee_id, user_id, limit, offset
+            self.model.follower_id, self.model.followee_id, user_id, viewer_id, limit, offset
         )
 
-    async def list_following(self, user_id: int, *, limit: int, offset: int) -> list[User]:
+    async def list_following(
+        self, user_id: int, viewer_id: int | None, *, limit: int, offset: int
+    ) -> list[UserRow]:
         return await self._list_users(
-            self.model.followee_id, self.model.follower_id, user_id, limit, offset
+            self.model.followee_id, self.model.follower_id, user_id, viewer_id, limit, offset
         )
 
     async def _count_users(
@@ -77,11 +82,12 @@ class FollowRepo(SQLAlchemyRepository[Follow]):
         other_col: InstrumentedAttribute[int],
         own_col: InstrumentedAttribute[int],
         user_id: int,
+        viewer_id: int | None,
         limit: int,
         offset: int,
-    ) -> list[User]:
+    ) -> list[UserRow]:
         stmt = (
-            select(User)
+            select(User, followed_by(viewer_id, User.id))
             .join(self.model, User.id == other_col)
             .where(own_col == user_id, User.deleted_at.is_(None))
             .order_by(self.model.created_at.desc(), User.id.desc())
@@ -89,7 +95,7 @@ class FollowRepo(SQLAlchemyRepository[Follow]):
             .offset(offset)
         )
         res = await self.session.execute(stmt)
-        return list(res.scalars().all())
+        return [UserRow(*row) for row in res.tuples()]
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,14 +265,11 @@ class ReviewRepo(SQLAlchemyRepository[Review]):
             return public
 
         for_followers = [Visibility.public, Visibility.followers]
-        follows = exists().where(
-            Follow.follower_id == viewer_id, Follow.followee_id == self.model.user_id
-        )
         return or_(
             self.model.user_id == viewer_id,
             public,
             and_(
-                follows,
+                followed_by(viewer_id, self.model.user_id),
                 self.model.visibility.in_(for_followers),
                 User.profile_visibility.in_(for_followers),
             ),
@@ -349,6 +352,32 @@ class FeedRow:
     rating: int | None
 
 
+def _actor_filters(viewer_id: int, following_only: bool) -> tuple[ColumnElement[bool], ...]:
+    public = User.profile_visibility == Visibility.public
+    for_followers = User.profile_visibility == Visibility.followers
+    if following_only:
+        followees = select(Follow.followee_id).where(Follow.follower_id == viewer_id)
+        return ActivityEvent.actor_id.in_(followees), or_(public, for_followers)
+    return (or_(public, and_(for_followers, followed_by(viewer_id, User.id))),)
+
+
+def _kind_filters(kind: FeedKind | None) -> tuple[ColumnElement[bool], ...]:
+    e = ActivityEvent
+    match kind:
+        case None:
+            return ()
+        case FeedKind.watched:
+            return (e.type.in_([ActivityType.watched_episode, ActivityType.completed]),)
+        case FeedKind.rated:
+            # отдельного события об оценке нет, если её показывает карточка просмотра или рецензии
+            shows_rating = [ActivityType.rated, ActivityType.completed, ActivityType.reviewed]
+            return e.type.in_(shows_rating), UserTitle.rating.is_not(None)
+        case FeedKind.reviewed:
+            return (e.type == ActivityType.reviewed,)
+        case FeedKind.planned:
+            return (e.type == ActivityType.planned,)
+
+
 class ActivityEventRepo(SQLAlchemyRepository[ActivityEvent]):
     model = ActivityEvent
 
@@ -403,16 +432,21 @@ class ActivityEventRepo(SQLAlchemyRepository[ActivityEvent]):
         await self.session.execute(stmt)
 
     async def list_feed(
-        self, viewer_id: int, *, before: tuple[datetime.datetime, int] | None, limit: int
+        self,
+        viewer_id: int,
+        *,
+        following_only: bool,
+        kind: FeedKind | None,
+        before: tuple[datetime.datetime, int] | None,
+        limit: int,
     ) -> list[FeedRow]:
         """
-        События тех, на кого подписан зритель, новые первыми.
+        События других людей, которые зрителю можно видеть, новые первыми.
 
         Событие, которое больше не соответствует правде (оценку стёрли, рецензию скрыли),
         в ленту не попадает.
         """
         e = self.model
-        followees = select(Follow.followee_id).where(Follow.follower_id == viewer_id)
         review_visible = exists().where(
             Review.id == e.subject_id,
             Review.deleted_at.is_(None),
@@ -434,10 +468,11 @@ class ActivityEventRepo(SQLAlchemyRepository[ActivityEvent]):
                 and_(UserTitle.user_id == e.actor_id, UserTitle.title_id == e.title_id),
             )
             .where(
-                e.actor_id.in_(followees),
+                e.actor_id != viewer_id,
                 e.hidden_at.is_(None),
                 User.deleted_at.is_(None),
-                User.profile_visibility.in_([Visibility.public, Visibility.followers]),
+                *_actor_filters(viewer_id, following_only),
+                *_kind_filters(kind),
                 case(
                     (e.type == ActivityType.watched_episode, UserTitle.title_id.is_not(None)),
                     (e.type == ActivityType.completed, UserTitle.status == LibraryStatus.completed),

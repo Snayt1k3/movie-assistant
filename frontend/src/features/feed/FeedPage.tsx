@@ -1,166 +1,81 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { getFeed } from "../../api/feed";
-import type { FeedItem } from "../../api/types";
+import { Link, useSearchParams } from "react-router";
 import { Button } from "../../components/Button";
 import { ButtonLink } from "../../components/ButtonLink";
-import { FeedCard } from "./FeedCard";
-
-type Ready = {
-  kind: "ready";
-  items: FeedItem[];
-  cursor: string | null; // null — дальше ничего нет
-  more: "idle" | "loading" | "error";
-};
-type State = { kind: "loading" } | { kind: "error" } | Ready;
-
-function isEmpty({ items, cursor }: Ready): boolean {
-  return items.length === 0 && cursor === null;
-}
+import { FeedFilters } from "./FeedFilters";
+import { FeedList } from "./FeedList";
+import { feedQuery, parseFilters } from "./filters";
+import type { Filters } from "./filters";
 
 export function FeedPage() {
-  const [state, setState] = useState<State>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseFilters(searchParams);
 
-  useEffect(() => {
-    let cancelled = false;
-    getFeed(null).then((r) => {
-      if (cancelled) return;
-      if (r.kind === "error") {
-        console.error(r.message);
-        setState({ kind: "error" });
-        return;
-      }
-      setState({ kind: "ready", items: r.data.items, cursor: r.data.next_cursor, more: "idle" });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-
-  function updateReady(change: (ready: Ready) => Ready) {
-    setState((prev) => (prev.kind === "ready" ? change(prev) : prev));
-  }
-
-  async function loadMore(cursor: string) {
-    updateReady((ready) => ({ ...ready, more: "loading" }));
-    const r = await getFeed(cursor);
-    if (r.kind === "error") {
-      console.error(r.message);
-      updateReady((ready) => ({ ...ready, more: "error" }));
-      return;
-    }
-    updateReady((ready) => {
-      const known = new Set(ready.items.map((item) => item.id));
-      const fresh = r.data.items.filter((item) => !known.has(item.id));
-      return {
-        ...ready,
-        items: [...ready.items, ...fresh],
-        cursor: r.data.next_cursor,
-        more: "idle",
-      };
-    });
+  // replace: «назад» уводит со страницы, а не перебирает фильтры
+  function change(next: Filters) {
+    setSearchParams(feedQuery(next), { replace: true });
   }
 
   return (
-    <main className="max-w-180 pt-6 pb-16 md:pt-11">
+    // min-h-dvh: короткий список не должен укорачивать страницу и сбивать прокрутку
+    <main className="min-h-dvh max-w-180 pt-6 pb-16 md:pt-11">
       <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
         <h1 className="text-text font-serif text-[40px] leading-none md:text-[56px]">Лента</h1>
-        {/* В пустой ленте есть своя кнопка */}
-        {state.kind === "ready" && !isEmpty(state) && (
-          <Link
-            to="/people"
-            className="text-accent hover:text-accent-hover focus-visible:outline-accent rounded-sm py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            Найти людей
-          </Link>
-        )}
+        <Link
+          to="/people"
+          className="text-accent hover:text-accent-hover focus-visible:outline-accent rounded-sm py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          Найти людей
+        </Link>
       </div>
-      <FeedContent
-        state={state}
-        onRetry={() => {
-          setState({ kind: "loading" });
-          setAttempt((n) => n + 1);
-        }}
-        onMore={(cursor) => void loadMore(cursor)}
-      />
+      <FeedFilters filters={filters} onChange={change} />
+      <div className="mt-6">
+        <FeedList
+          query={feedQuery(filters)}
+          empty={<EmptyFeed filters={filters} onChange={change} />}
+        />
+      </div>
     </main>
   );
 }
 
-type ContentProps = {
-  state: State;
-  onRetry: () => void;
-  onMore: (cursor: string) => void;
-};
+type EmptyProps = { filters: Filters; onChange: (filters: Filters) => void };
 
-function FeedContent({ state, onRetry, onMore }: ContentProps) {
-  switch (state.kind) {
-    case "loading":
-      return (
-        <div role="status" className="space-y-4">
-          <span className="sr-only">Загрузка ленты</span>
-          {Array.from({ length: 4 }, (_, i) => (
-            <div
-              key={i}
-              aria-hidden="true"
-              className="bg-surface rounded-card h-44 motion-safe:animate-pulse"
-            />
-          ))}
-        </div>
-      );
-    case "error":
-      return (
-        <div role="alert" className="max-w-80">
-          <p className="mb-5">Не удалось загрузить ленту.</p>
-          <Button type="button" onClick={onRetry}>
-            Повторить
+function EmptyFeed({ filters, onChange }: EmptyProps) {
+  const { following, kind } = filters;
+  return (
+    <div className="bg-surface rounded-card flex flex-col items-start gap-3 p-6 ring-1 ring-white/6 ring-inset md:p-8">
+      <h2 className="text-text font-serif text-[28px] leading-tight">Пока тихо</h2>
+      <p className="max-w-120 text-sm leading-relaxed">{emptyText(filters)}</p>
+      <div className="mt-2 flex flex-wrap gap-3">
+        {kind !== null ? (
+          <Button
+            type="button"
+            fullWidth={false}
+            onClick={() => onChange({ following, kind: null })}
+          >
+            Показать всё
           </Button>
-        </div>
-      );
-    case "ready": {
-      if (isEmpty(state)) {
-        return (
-          <div className="bg-surface rounded-card flex flex-col items-start gap-3 p-6 ring-1 ring-white/6 ring-inset md:p-8">
-            <h2 className="text-text font-serif text-[28px] leading-tight">Пока тихо</h2>
-            <p className="max-w-120 text-sm leading-relaxed">
-              Здесь появятся просмотры, оценки и рецензии людей, на которых вы подписаны. Найдите
-              друзей по имени или @имени.
-            </p>
-            <div className="mt-2">
-              <ButtonLink to="/people">Найти людей</ButtonLink>
-            </div>
-          </div>
-        );
-      }
-      const { items, cursor, more } = state;
-      return (
-        <>
-          <ul className="space-y-4">
-            {items.map((item) => (
-              <li key={item.id}>
-                <FeedCard item={item} />
-              </li>
-            ))}
-          </ul>
-          {cursor !== null && (
-            <div className="mx-auto mt-10 max-w-80 text-center">
-              {more === "error" && (
-                <p role="alert" className="text-danger mb-3 text-sm">
-                  Не удалось загрузить продолжение.
-                </p>
-              )}
-              <Button type="button" onClick={() => onMore(cursor)} disabled={more === "loading"}>
-                {more === "loading" ? "Загружаем…" : "Показать ещё"}
-              </Button>
-            </div>
-          )}
-        </>
-      );
-    }
-    default: {
-      const _exhaustive: never = state;
-      return _exhaustive;
-    }
-  }
+        ) : (
+          <ButtonLink to="/people">Найти людей</ButtonLink>
+        )}
+        {following && (
+          <Button
+            type="button"
+            variant="ghost"
+            fullWidth={false}
+            onClick={() => onChange({ following: false, kind })}
+          >
+            Смотреть всех
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function emptyText({ following, kind }: Filters): string {
+  if (kind !== null) return "Таких событий ещё не было.";
+  return following
+    ? "Здесь появятся просмотры, оценки и рецензии людей, на которых вы подписаны. Найдите друзей по имени или @имени."
+    : "Здесь появятся просмотры, оценки и рецензии других людей.";
 }

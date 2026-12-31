@@ -10,12 +10,13 @@ from exceptions import (
 from schemas.library import LibraryItemOut, LibraryParams
 from schemas.pagination import Page, PageParams
 from schemas.review import ReviewOut
-from schemas.user import ProfileOut, ProfileStats, UserSearchItem, UserSearchParams, UserShort
+from schemas.user import ProfileOut, ProfileStats, UserListItem, UserSearchParams
 from sqlalchemy.exc import IntegrityError
 
 from common.interfaces import AbstractUow
 from common.models import User
 from common.models.enums import LibraryStatus, Visibility
+from common.repositories.identity import UserRow
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,16 +59,13 @@ class UserService:
             except IntegrityError as e:
                 raise UsernameTakenError from e
 
-    async def search(self, viewer: User, params: UserSearchParams) -> Page[UserSearchItem]:
+    async def search(self, viewer: User, params: UserSearchParams) -> Page[UserListItem]:
         async with self.uow() as uow:
             rows = await uow.users.search(
                 params.q, viewer.id, limit=params.limit + 1, offset=params.offset
             )
 
-        return Page(
-            items=[UserSearchItem.from_row(row) for row in rows[: params.limit]],
-            has_more=len(rows) > params.limit,
-        )
+        return self._users_page(rows, params.limit)
 
     async def get_profile(self, ref: str, viewer: User | None) -> ProfileOut:
         async with self.uow() as uow:
@@ -110,23 +108,33 @@ class UserService:
 
         return Page(items=items, has_more=len(rows) > params.limit)
 
-    async def followers(self, ref: str, viewer: User | None, params: PageParams) -> Page[UserShort]:
+    async def followers(
+        self, ref: str, viewer: User | None, params: PageParams
+    ) -> Page[UserListItem]:
         async with self.uow() as uow:
             owner = await self._visible_owner(uow, ref, viewer)
-            users = await uow.follows.list_followers(
-                owner.id, limit=params.limit + 1, offset=params.offset
+            rows = await uow.follows.list_followers(
+                owner.id,
+                viewer.id if viewer else None,
+                limit=params.limit + 1,
+                offset=params.offset,
             )
 
-        return self._users_page(users, params.limit)
+        return self._users_page(rows, params.limit)
 
-    async def following(self, ref: str, viewer: User | None, params: PageParams) -> Page[UserShort]:
+    async def following(
+        self, ref: str, viewer: User | None, params: PageParams
+    ) -> Page[UserListItem]:
         async with self.uow() as uow:
             owner = await self._visible_owner(uow, ref, viewer)
-            users = await uow.follows.list_following(
-                owner.id, limit=params.limit + 1, offset=params.offset
+            rows = await uow.follows.list_following(
+                owner.id,
+                viewer.id if viewer else None,
+                limit=params.limit + 1,
+                offset=params.offset,
             )
 
-        return self._users_page(users, params.limit)
+        return self._users_page(rows, params.limit)
 
     async def reviews(self, ref: str, viewer: User | None, params: PageParams) -> Page[ReviewOut]:
         async with self.uow() as uow:
@@ -220,8 +228,8 @@ class UserService:
         )
 
     @staticmethod
-    def _users_page(users: list[User], limit: int) -> Page[UserShort]:
+    def _users_page(rows: list[UserRow], limit: int) -> Page[UserListItem]:
         return Page(
-            items=[UserShort.model_validate(user) for user in users[:limit]],
-            has_more=len(users) > limit,
+            items=[UserListItem.from_row(row) for row in rows[:limit]],
+            has_more=len(rows) > limit,
         )

@@ -42,8 +42,10 @@ const FeedPageSchema = z.object({
   next_cursor: z.string().nullable(), // null — дальше ничего нет
 }) satisfies z.ZodType<FeedPage>;
 
-export function getFeed(cursor: string | null): Promise<ApiResult<FeedPage>> {
-  const query = new URLSearchParams({ limit: "20" });
+// filters — см. feedQuery
+export function getFeed(filters: string, cursor: string | null): Promise<ApiResult<FeedPage>> {
+  const query = new URLSearchParams(filters);
+  query.set("limit", "20");
   if (cursor !== null) query.set("cursor", cursor);
   return getParsed(`/api/v1/users/me/feed?${query}`, FeedPageSchema);
 }

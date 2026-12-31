@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { getProfile } from "../../api/profile";
 import type { Profile, User } from "../../api/types";
 import { Button } from "../../components/Button";
@@ -10,12 +10,14 @@ import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { EditProfileDialog } from "./EditProfileDialog";
 import type { EditField } from "./editProfile";
 import { FollowButton } from "./FollowButton";
+import { FollowsDialog } from "./FollowsDialog";
 import { ProfileHeader } from "./ProfileHeader";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileTabs } from "./ProfileTabs";
 import { VerifyEmailPrompt } from "./VerifyEmailPrompt";
 import { WatchStats } from "./WatchStats";
 import { WatchingRail } from "./WatchingRail";
+import { followsHref, parseFollowList } from "./follows";
 import { profilePath } from "./paths";
 import { firstName } from "./tabs";
 
@@ -44,6 +46,8 @@ type ViewProps = { userRef: string; notify: (text: string) => void };
 function ProfileView({ userRef, notify }: ViewProps) {
   const { session, setUser } = useSession();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const followList = parseFollowList(searchParams.get("people"));
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [version, setVersion] = useState(0); // библиотека изменилась: перечитать ряд «Смотрю»
@@ -155,6 +159,15 @@ function ProfileView({ userRef, notify }: ViewProps) {
               </>
             )}
           </main>
+          {stats !== null && followList !== null && (
+            <FollowsDialog
+              profile={profile}
+              stats={stats}
+              list={followList}
+              onChanged={() => void refresh()}
+              onClose={() => setSearchParams((prev) => followsHref(prev, null), { replace: true })}
+            />
+          )}
           {me !== null && editing !== null && (
             <EditProfileDialog
               user={me}

@@ -26,7 +26,7 @@ PLANNED_SHOWN = 6
 
 
 class FeedService:
-    """Лента: что делали те, на кого подписан зритель."""
+    """Лента: что делали другие люди."""
 
     def __init__(self, uow: Callable[[], AbstractUow]):
         self.uow = uow
@@ -36,6 +36,8 @@ class FeedService:
         async with self.uow() as uow:
             rows = await uow.activity_events.list_feed(
                 user_id,
+                following_only=params.following,
+                kind=params.kind,
                 before=(cursor.at, cursor.id) if cursor else None,
                 limit=params.limit + 1,
             )

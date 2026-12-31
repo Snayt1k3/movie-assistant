@@ -1,19 +1,22 @@
 import { useId } from "react";
 import { Link } from "react-router";
-import type { UserSearchItem } from "../../api/types";
+import type { UserListItem } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
 import { ProBadge } from "../../components/ProBadge";
+import { useSession } from "../auth/session";
 import { FollowButton } from "../profile/FollowButton";
 import { profilePath } from "../profile/paths";
 
 type Props = {
-  person: UserSearchItem;
+  person: UserListItem;
   onFollowed: (isFollowing: boolean) => void;
   notify: (text: string) => void;
 };
 
 export function PersonRow({ person, onFollowed, notify }: Props) {
   const nameId = useId();
+  const { session } = useSession();
+  const isMe = session.kind === "authed" && session.user.id === person.id;
   return (
     <div className="flex items-center gap-3 py-3">
       <Link
@@ -41,13 +44,15 @@ export function PersonRow({ person, onFollowed, notify }: Props) {
           )}
         </span>
       </Link>
-      <FollowButton
-        profile={person}
-        size="row"
-        describedBy={nameId}
-        onChanged={() => onFollowed(!person.is_following)}
-        notify={notify}
-      />
+      {!isMe && (
+        <FollowButton
+          profile={person}
+          size="row"
+          describedBy={nameId}
+          onChanged={() => onFollowed(!person.is_following)}
+          notify={notify}
+        />
+      )}
     </div>
   );
 }

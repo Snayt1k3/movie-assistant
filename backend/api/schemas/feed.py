@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field
 
-from common.models.enums import ActivityType
+from common.models.enums import ActivityType, FeedKind
 from schemas.library import TitleShort
 from schemas.review import ReviewOut
 from schemas.user import UserShort
@@ -35,6 +35,10 @@ def _valid_cursor(value: str) -> str:
 
 
 class FeedParams(BaseModel):
+    # только те, на кого подписан зритель; иначе — все, чьи события ему открыты
+    following: bool = False
+    # None — события всех видов
+    kind: FeedKind | None = None
     limit: int = Field(20, ge=1, le=50)
     # next_cursor прошлой страницы
     cursor: (

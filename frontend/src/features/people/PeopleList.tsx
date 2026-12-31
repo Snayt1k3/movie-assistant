@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { searchPeople } from "../../api/people";
-import type { UserSearchItem } from "../../api/types";
+import { getPeople } from "../../api/people";
+import type { UserListItem } from "../../api/types";
 import { Button } from "../../components/Button";
 import { PersonRow } from "./PersonRow";
 
 type Ready = {
   kind: "ready";
-  q: string; // чей это список: пока идёт новый поиск, на экране остаётся прежний
+  source: string; // чей это список: пока грузится другой, на экране остаётся прежний
   load: number; // номер загрузки: догрузка не должна дописать страницу к уже другому списку
-  items: UserSearchItem[];
+  items: UserListItem[];
   offset: number; // откуда брать следующую страницу
   hasMore: boolean;
   more: "idle" | "loading" | "error"; // догрузка следующей страницы
 };
 
-type State = { kind: "loading" } | { kind: "error"; q: string } | Ready;
+type State = { kind: "loading" } | { kind: "error"; source: string } | Ready;
 
-type Props = { q: string; notify: (text: string) => void };
+type Props = {
+  source: string; // см. searchSource и followSource
+  empty: string;
+  onFollowed?: () => void;
+  notify: (text: string) => void;
+};
 
-export function PeopleList({ q, notify }: Props) {
+export function PeopleList({ source, empty, onFollowed, notify }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const loads = useRef(0);
@@ -26,29 +31,29 @@ export function PeopleList({ q, notify }: Props) {
   useEffect(() => {
     let cancelled = false;
     const load = ++loads.current;
-    searchPeople(q, 0).then((r) => {
+    getPeople(source, 0).then((r) => {
       if (cancelled) return;
       if (r.kind === "error") {
         console.error(r.message);
-        setState({ kind: "error", q });
+        setState({ kind: "error", source });
         return;
       }
       const { items, has_more: hasMore } = r.data;
-      setState({ kind: "ready", q, load, items, offset: items.length, hasMore, more: "idle" });
+      setState({ kind: "ready", source, load, items, offset: items.length, hasMore, more: "idle" });
     });
     return () => {
       cancelled = true;
     };
-  }, [q, attempt]);
+  }, [source, attempt]);
 
   // Список мог измениться, пока шёл запрос, поэтому дальше только setState(prev => …)
   function updateReady(load: number, change: (ready: Ready) => Ready) {
     setState((prev) => (prev.kind === "ready" && prev.load === load ? change(prev) : prev));
   }
 
-  async function loadMore({ q, load, offset }: Ready) {
+  async function loadMore({ source, load, offset }: Ready) {
     updateReady(load, (ready) => ({ ...ready, more: "loading" }));
-    const r = await searchPeople(q, offset);
+    const r = await getPeople(source, offset);
     if (r.kind === "error") {
       console.error(r.message);
       updateReady(load, (ready) => ({ ...ready, more: "error" }));
@@ -68,7 +73,7 @@ export function PeopleList({ q, notify }: Props) {
     });
   }
 
-  // Без проверки load: человек мог остаться и в списке по новому запросу
+  // Без проверки load: человек мог остаться и в новом списке
   function setFollowed(id: number, isFollowing: boolean) {
     setState((prev) => {
       if (prev.kind !== "ready") return prev;
@@ -83,10 +88,10 @@ export function PeopleList({ q, notify }: Props) {
     case "loading":
       return <Skeleton />;
     case "error":
-      if (state.q !== q) return <Skeleton />; // ошибка была у прежнего запроса
+      if (state.source !== source) return <Skeleton />; // ошибка была у прежнего списка
       return (
         <div role="alert" className="max-w-80">
-          <p className="mb-5">Поиск не ответил.</p>
+          <p className="mb-5">Не удалось загрузить список.</p>
           <Button
             type="button"
             onClick={() => {
@@ -99,7 +104,7 @@ export function PeopleList({ q, notify }: Props) {
         </div>
       );
     case "ready": {
-      const stale = state.q !== q; // на экране ещё прежний список
+      const stale = state.source !== source; // на экране ещё прежний список
       return (
         // Приглушаем с задержкой: быстрый ответ успеет прийти раньше, и ничего не мигнёт
         <div
@@ -107,16 +112,17 @@ export function PeopleList({ q, notify }: Props) {
           className={stale ? "opacity-50 transition-opacity delay-150 duration-200" : undefined}
         >
           <p role="status" className={state.items.length === 0 ? "text-sm" : "sr-only"}>
-            {state.items.length === 0
-              ? "Никого не нашлось. Проверьте имя или спросите у друга его @имя."
-              : `Показано: ${state.items.length}`}
+            {state.items.length === 0 ? empty : `Показано: ${state.items.length}`}
           </p>
           <ul className="divide-y divide-white/8">
             {state.items.map((person) => (
               <li key={person.id}>
                 <PersonRow
                   person={person}
-                  onFollowed={(isFollowing) => setFollowed(person.id, isFollowing)}
+                  onFollowed={(isFollowing) => {
+                    setFollowed(person.id, isFollowing);
+                    onFollowed?.();
+                  }}
                   notify={notify}
                 />
               </li>
@@ -151,7 +157,7 @@ export function PeopleList({ q, notify }: Props) {
 function Skeleton() {
   return (
     <div role="status">
-      <span className="sr-only">Ищем людей</span>
+      <span className="sr-only">Загрузка списка</span>
       <div aria-hidden="true" className="motion-safe:animate-pulse">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="flex items-center gap-3 py-3">

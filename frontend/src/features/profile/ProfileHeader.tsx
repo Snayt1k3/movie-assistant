@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router";
 import type { Profile, User } from "../../api/types";
 import { Avatar } from "../../components/Avatar";
 import { Button } from "../../components/Button";
@@ -5,6 +6,7 @@ import { ProBadge } from "../../components/ProBadge";
 import { formatNumber, monthYear, pluralWord } from "../../format";
 import { FollowButton } from "./FollowButton";
 import { ProfileMenu } from "./ProfileMenu";
+import { followsHref } from "./follows";
 import { profilePath } from "./paths";
 
 type Props = {
@@ -16,8 +18,13 @@ type Props = {
   notify: (text: string) => void;
 };
 
+// py-3 — чтобы на телефоне было легко попасть пальцем
+const countClass =
+  "hover:text-text focus-visible:outline-accent -my-3 rounded-sm py-3 underline-offset-4 hover:underline focus-visible:outline-2";
+
 export function ProfileHeader({ profile, onChanged, me, onEdit, onDelete, notify }: Props) {
   const { stats } = profile;
+  const [searchParams] = useSearchParams();
   const tag = visibilityTag(profile);
 
   async function share() {
@@ -86,18 +93,17 @@ export function ProfileHeader({ profile, onChanged, me, onEdit, onDelete, notify
             В Сеансе с {monthYear(profile.created_at)}
           </span>
 
-          {/* Списки подписчиков откроются в следующем шаге, пока — просто числа */}
           {stats !== null && (
             <p className="text-muted flex items-center gap-3 text-sm lg:mt-1 lg:text-[15px]">
-              <span>
+              <Link to={followsHref(searchParams, "followers")} className={countClass}>
                 <b className="text-text font-extrabold">{formatNumber(stats.followers)}</b>{" "}
                 {pluralWord(stats.followers, ["подписчик", "подписчика", "подписчиков"])}
-              </span>
+              </Link>
               <span aria-hidden="true" className="bg-faint size-1 rounded-full" />
-              <span>
+              <Link to={followsHref(searchParams, "following")} className={countClass}>
                 <b className="text-text font-extrabold">{formatNumber(stats.following)}</b>{" "}
                 {pluralWord(stats.following, ["подписка", "подписки", "подписок"])}
-              </span>
+              </Link>
             </p>
           )}
         </div>

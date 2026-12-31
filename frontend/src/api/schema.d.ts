@@ -487,7 +487,7 @@ export interface paths {
         };
         /**
          * Feed
-         * @description События тех, на кого подписан пользователь, новые первыми.
+         * @description События других людей или только тех, на кого подписан пользователь, новые первыми.
          */
         get: operations["feed_api_v1_users_me_feed_get"];
         put?: never;
@@ -876,6 +876,12 @@ export interface components {
          * @enum {string}
          */
         EpisodeState: "upcoming" | "aired" | "watched";
+        /**
+         * FeedKind
+         * @description Фильтр ленты: какие события показать.
+         * @enum {string}
+         */
+        FeedKind: "watched" | "rated" | "reviewed" | "planned";
         /** FeedPage */
         FeedPage: {
             /** Items */
@@ -1035,17 +1041,10 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
-        /** Page[UserSearchItem] */
-        Page_UserSearchItem_: {
+        /** Page[UserListItem] */
+        Page_UserListItem_: {
             /** Items */
-            items: components["schemas"]["UserSearchItem"][];
-            /** Has More */
-            has_more: boolean;
-        };
-        /** Page[UserShort] */
-        Page_UserShort_: {
-            /** Items */
-            items: components["schemas"]["UserShort"][];
+            items: components["schemas"]["UserListItem"][];
             /** Has More */
             has_more: boolean;
         };
@@ -1366,6 +1365,21 @@ export interface components {
             /** Is New */
             is_new: boolean;
         };
+        /** UserListItem */
+        UserListItem: {
+            /** Id */
+            id: number;
+            /** Username */
+            username: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Is Pro */
+            is_pro: boolean;
+            /** Is Following */
+            is_following: boolean;
+        };
         /** UserOut */
         UserOut: {
             /** Id */
@@ -1389,21 +1403,6 @@ export interface components {
             notify_releases: boolean;
             /** Is Pro */
             is_pro: boolean;
-        };
-        /** UserSearchItem */
-        UserSearchItem: {
-            /** Id */
-            id: number;
-            /** Username */
-            username: string | null;
-            /** Display Name */
-            display_name: string;
-            /** Avatar Url */
-            avatar_url: string | null;
-            /** Is Pro */
-            is_pro: boolean;
-            /** Is Following */
-            is_following: boolean;
         };
         /** UserShort */
         UserShort: {
@@ -1793,7 +1792,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_UserSearchItem_"];
+                    "application/json": components["schemas"]["Page_UserListItem_"];
                 };
             };
             /** @description Validation Error */
@@ -2013,7 +2012,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_UserShort_"];
+                    "application/json": components["schemas"]["Page_UserListItem_"];
                 };
             };
             /** @description Validation Error */
@@ -2047,7 +2046,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_UserShort_"];
+                    "application/json": components["schemas"]["Page_UserListItem_"];
                 };
             };
             /** @description Validation Error */
@@ -2633,6 +2632,8 @@ export interface operations {
     feed_api_v1_users_me_feed_get: {
         parameters: {
             query?: {
+                following?: boolean;
+                kind?: components["schemas"]["FeedKind"] | null;
                 limit?: number;
                 cursor?: string | null;
             };

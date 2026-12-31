@@ -11,5 +11,5 @@ router = APIRouter(prefix="/users/me/feed", tags=["feed"])
 async def feed(
     params: Annotated[FeedParams, Query()], user: CurrentUser, feed: FeedServiceDep
 ) -> FeedPage:
-    """События тех, на кого подписан пользователь, новые первыми."""
+    """События других людей или только тех, на кого подписан пользователь, новые первыми."""
     return await feed.get_page(user.id, params)

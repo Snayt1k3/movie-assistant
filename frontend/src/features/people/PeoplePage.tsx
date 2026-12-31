@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { searchSource } from "../../api/people";
 import { SEARCH_MAX, SEARCH_MIN } from "../../api/titles";
 import { Notice } from "../../components/Notice";
 import type { NoticeValue } from "../../components/Notice";
@@ -33,7 +34,11 @@ export function PeoplePage() {
             Подпишитесь на друзей, и в ленте появятся их просмотры, оценки и рецензии.
           </p>
         ) : (
-          <PeopleList q={q} notify={(text) => setNotice({ text })} />
+          <PeopleList
+            source={searchSource(q)}
+            empty="Никого не нашлось. Проверьте имя или спросите у друга его @имя."
+            notify={(text) => setNotice({ text })}
+          />
         )}
       </div>
       <Notice notice={notice} onHide={() => setNotice(null)} />

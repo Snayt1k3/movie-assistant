@@ -71,6 +71,17 @@ class ActivityType(enum.StrEnum):
     planned = "planned"
 
 
+class FeedKind(enum.StrEnum):
+    """Фильтр ленты: какие события показать."""
+
+    # серии и досмотренное
+    watched = "watched"
+    # всё, где видна оценка
+    rated = "rated"
+    reviewed = "reviewed"
+    planned = "planned"
+
+
 def pg_enum(enum_cls: type[enum.StrEnum], name: str) -> ENUM:
     return ENUM(enum_cls, name=name, values_callable=lambda e: [m.value for m in e])
 

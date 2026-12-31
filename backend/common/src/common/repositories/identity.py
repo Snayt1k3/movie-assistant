@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import ColumnElement, exists, false, func, or_, select
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 from common.models import Follow, ProviderAccount, RefreshToken, User
 from common.models.enums import Visibility
@@ -8,9 +9,18 @@ from common.repositories.base import SQLAlchemyRepository
 
 
 @dataclass(frozen=True, slots=True)
-class UserSearchRow:
+class UserRow:
     user: User
+    # подписан ли на человека зритель
     is_following: bool
+
+
+def followed_by(viewer_id: int | None, user_id: InstrumentedAttribute[int]) -> ColumnElement[bool]:
+    if viewer_id is None:
+        return false()
+    # псевдоним: во внешнем запросе может быть своя Follow
+    follow = aliased(Follow)
+    return exists().where(follow.follower_id == viewer_id, follow.followee_id == user_id)
 
 
 class UserRepo(SQLAlchemyRepository[User]):
@@ -22,21 +32,16 @@ class UserRepo(SQLAlchemyRepository[User]):
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
 
-    async def search(
-        self, query: str, viewer_id: int, *, limit: int, offset: int
-    ) -> list[UserSearchRow]:
+    async def search(self, query: str, viewer_id: int, *, limit: int, offset: int) -> list[UserRow]:
         """
         Поиск по части username или имени, кроме самого ищущего и профилей «только я».
 
         Сначала точный username, затем начинающиеся с запроса, затем остальные.
         """
         names = (self.model.username, self.model.display_name)
-        is_following = exists().where(
-            Follow.follower_id == viewer_id, Follow.followee_id == self.model.id
-        )
         starts = or_(*(name.istartswith(query, autoescape=True) for name in names))
         stmt = (
-            select(self.model, is_following)
+            select(self.model, followed_by(viewer_id, self.model.id))
             .where(
                 or_(*(name.icontains(query, autoescape=True) for name in names)),
                 self.model.id != viewer_id,
@@ -54,7 +59,7 @@ class UserRepo(SQLAlchemyRepository[User]):
             .offset(offset)
         )
         res = await self.session.execute(stmt)
-        return [UserSearchRow(*row) for row in res.tuples()]
+        return [UserRow(*row) for row in res.tuples()]
 
 
 class RefreshTokenRepo(SQLAlchemyRepository[RefreshToken]):

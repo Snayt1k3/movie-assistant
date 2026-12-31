@@ -1,18 +1,19 @@
 import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-type Size = "sm" | "lg";
+type Size = "sm" | "md" | "lg";
 
 type Props = {
   labelledBy: string; // id заголовка внутри окна
-  size: Size; // sm — окно записи библиотеки, lg — форма профиля
+  size: Size; // sm — окно записи библиотеки, md — списки людей, lg — форма профиля
   onClose: () => void;
   children: ReactNode;
 };
 
 const sizeClasses: Record<Size, string> = {
   sm: "m-auto w-[calc(100%-2.5rem)] max-w-105",
-  // На телефоне — во весь экран: форма длинная, в маленьком окне её неудобно листать
+  // md и lg на телефоне — во весь экран: форма длинная, в маленьком окне её неудобно листать
+  md: "m-0 size-full max-h-none max-w-none sm:m-auto sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-2.5rem)] sm:max-w-140 sm:rounded-card",
   lg: "m-0 size-full max-h-none max-w-none sm:m-auto sm:h-auto sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-2.5rem)] sm:max-w-170 sm:rounded-card",
 };
 
