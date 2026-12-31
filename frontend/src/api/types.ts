@@ -34,12 +34,22 @@ export type ReviewPut = S["ReviewPutIn"];
 export type ReviewSaved = S["ReviewSavedOut"];
 export type ReviewPage = S["Page_ReviewOut_"];
 
+export type Comment = S["CommentOut"];
+export type CommentPage = S["Page_CommentOut_"];
+export type CommentIn = S["CommentIn"];
+export type Like = S["LikeOut"];
+
+export type FeedPage = S["FeedPage"];
+export type FeedItem = FeedPage["items"][number];
+
 export type Notification = S["NotificationOut"];
 export type NotificationPage = S["NotificationPage"];
 export type UnreadCount = S["UnreadCount"];
 
 export type User = S["UserOut"];
 export type UserShort = S["UserShort"];
+export type UserSearchItem = S["UserSearchItem"];
+export type UserSearchPage = S["Page_UserSearchItem_"];
 export type UserUpdate = S["UserUpdateIn"];
 export type Visibility = S["Visibility"];
 export type Profile = S["ProfileOut"];

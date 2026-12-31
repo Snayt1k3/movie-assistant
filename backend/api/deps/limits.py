@@ -22,10 +22,11 @@ FORGOT_IP = Limit("forgot_ip", 10, HOUR)
 FORGOT_EMAIL = Limit("forgot_email", 5, HOUR)
 RESEND_USER = Limit("resend_user", 5, HOUR)
 DELETE_USER = Limit("delete_user", 10, MINUTES_15)
+COMMENT_USER = Limit("comment_user", 30, MINUTES_15)
 
 
 class RequestLimits:
-    """Лимиты запросов к входу и аккаунту."""
+    """Лимиты запросов к входу и аккаунту и на комментарии."""
 
     def __init__(self, limiter: RateLimiter, ip: str):
         self.limiter = limiter
@@ -49,6 +50,9 @@ class RequestLimits:
 
     async def delete_account(self, user_id: int) -> None:
         await self.limiter.hit(DELETE_USER, str(user_id))
+
+    async def comment(self, user_id: int) -> None:
+        await self.limiter.hit(COMMENT_USER, str(user_id))
 
 
 _limiter = RateLimiter(redis)

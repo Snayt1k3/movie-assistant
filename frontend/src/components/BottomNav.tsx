@@ -1,12 +1,12 @@
 import { NavLink } from "react-router";
 import { sections } from "./sections";
 
-// Разделы на телефоне. На широком экране они в шапке
+// Разделы на телефоне и планшете. На широком экране они в шапке
 export function BottomNav() {
   return (
     <nav
       aria-label="Разделы сайта"
-      className="bg-surface fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-white/8 md:hidden"
+      className="bg-surface fixed inset-x-0 bottom-0 z-20 flex h-16 border-t border-white/8 lg:hidden"
     >
       {sections.map(({ to, label, icon }) => (
         <NavLink

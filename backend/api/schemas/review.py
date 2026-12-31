@@ -1,6 +1,7 @@
 import datetime
 from typing import Annotated, Self
 
+from fastapi import Path
 from pydantic import BaseModel, Field, StringConstraints
 
 from common.models.enums import Visibility
@@ -8,9 +9,11 @@ from common.repositories.social import ReviewRow
 from schemas.library import LibraryItemOut, TitleShort
 from schemas.user import UserShort
 
-# Пока спойлер — просто флаг. spoiler_rank задуман как номер серии (progress_rank), после
-# которой текст можно читать без спойлеров; флаг кладём как 1, точный rank — позже, с лентой.
+# Спойлер — просто флаг: автор предупреждает о нём, а о какой серии речь, не указывает.
 SPOILER_RANK = 1
+
+# верхняя граница — bigint в базе
+ReviewId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 
 ReviewBody = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)
@@ -28,6 +31,10 @@ class ReviewOut(BaseModel):
     rating: int | None
     created_at: datetime.datetime
     edited_at: datetime.datetime | None
+    likes: int
+    comments: int
+    # поставил ли лайк зритель
+    is_liked: bool
 
     @classmethod
     def from_row(cls, row: ReviewRow) -> Self:
@@ -42,6 +49,9 @@ class ReviewOut(BaseModel):
             rating=row.rating,
             created_at=review.created_at,
             edited_at=review.edited_at,
+            likes=row.likes,
+            comments=row.comments,
+            is_liked=row.is_liked,
         )
 
 

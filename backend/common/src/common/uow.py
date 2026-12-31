@@ -1,3 +1,4 @@
+from contextlib import AbstractAsyncContextManager
 from typing import Self
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -44,6 +45,9 @@ class SqlAlchemyUnitOfWork(AbstractUow):
                 await self.rollback()
         finally:
             await self.session.close()
+
+    def savepoint(self) -> AbstractAsyncContextManager:
+        return self.session.begin_nested()
 
     async def commit(self) -> None:
         await self.session.commit()

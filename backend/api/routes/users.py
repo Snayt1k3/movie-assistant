@@ -12,9 +12,27 @@ from fastapi import APIRouter, HTTPException, Query, status
 from schemas.library import LibraryItemOut, LibraryParams
 from schemas.pagination import Page, PageParams
 from schemas.review import ReviewOut
-from schemas.user import AccountDeleteIn, ProfileOut, UserOut, UserRef, UserShort, UserUpdateIn
+from schemas.user import (
+    AccountDeleteIn,
+    ProfileOut,
+    UserOut,
+    UserRef,
+    UserSearchItem,
+    UserSearchParams,
+    UserShort,
+    UserUpdateIn,
+)
 
 router = APIRouter(prefix="/users", tags=["users"])
+
+
+# не /users/search: «search» — допустимый username, его профиль стал бы недоступен
+@router.get("")
+async def search(
+    params: Annotated[UserSearchParams, Query()], user: CurrentUser, users: UserServiceDep
+) -> Page[UserSearchItem]:
+    """Поиск людей по username и имени. Себя и профилей «только я» в выдаче нет."""
+    return await users.search(user, params)
 
 
 @router.get("/me")

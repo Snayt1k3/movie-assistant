@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { CSSProperties } from "react";
 
-type Size = "profile" | "preview" | "row" | "menu";
+type Size = "profile" | "preview" | "row" | "menu" | "comment";
 
 type Props = {
   user: { id: number; display_name: string; avatar_url: string | null };
@@ -14,6 +14,7 @@ const sizeClasses: Record<Size, string> = {
   preview: "size-22 text-[40px]", // превью в форме профиля
   row: "size-12 text-[21px]", // строка списка подписчиков
   menu: "size-11 text-lg", // ссылка на свой профиль в шапке сайта
+  comment: "size-9 text-[15px]",
 };
 
 // Декоративный: имя всегда написано рядом

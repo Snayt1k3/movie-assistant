@@ -152,6 +152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Поиск людей по username и имени. Себя и профилей «только я» в выдаче нет.
+         */
+        get: operations["search_api_v1_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/me": {
         parameters: {
             query?: never;
@@ -376,6 +396,103 @@ export interface paths {
         post?: never;
         /** Delete Review */
         delete: operations["delete_review_api_v1_users_me_reviews__title_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{review_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Comments
+         * @description Комментарии к рецензии, старые первыми.
+         */
+        get: operations["list_comments_api_v1_reviews__review_id__comments_get"];
+        put?: never;
+        /** Add Comment */
+        post: operations["add_comment_api_v1_reviews__review_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Comment
+         * @description Удалить свой комментарий или чужой под своей рецензией.
+         */
+        delete: operations["delete_comment_api_v1_comments__comment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{review_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Like Review */
+        put: operations["like_review_api_v1_reviews__review_id__like_put"];
+        post?: never;
+        /** Unlike Review */
+        delete: operations["unlike_review_api_v1_reviews__review_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/comments/{comment_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Like Comment */
+        put: operations["like_comment_api_v1_comments__comment_id__like_put"];
+        post?: never;
+        /** Unlike Comment */
+        delete: operations["unlike_comment_api_v1_comments__comment_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feed
+         * @description События тех, на кого подписан пользователь, новые первыми.
+         */
+        get: operations["feed_api_v1_users_me_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -679,6 +796,59 @@ export interface components {
          * @enum {string}
          */
         CatalogSort: "popular" | "newest" | "rating";
+        /** CommentIn */
+        CommentIn: {
+            /** Body */
+            body: string;
+            /**
+             * Has Spoilers
+             * @default false
+             */
+            has_spoilers: boolean;
+            /** Reply To */
+            reply_to?: number | null;
+        };
+        /** CommentOut */
+        CommentOut: {
+            /** Id */
+            id: number;
+            author: components["schemas"]["UserShort"];
+            reply_to: components["schemas"]["UserShort"] | null;
+            /** Body */
+            body: string;
+            /** Has Spoilers */
+            has_spoilers: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Likes */
+            likes: number;
+            /** Is Liked */
+            is_liked: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+        };
+        /** CompletedEvent */
+        CompletedEvent: {
+            /** Id */
+            id: number;
+            actor: components["schemas"]["UserShort"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "completed";
+            title: components["schemas"]["TitleShort"];
+            /** Rating */
+            rating: number | null;
+        };
         /** EpisodeOut */
         EpisodeOut: {
             /** Id */
@@ -694,11 +864,25 @@ export interface components {
             /** Runtime Min */
             runtime_min: number | null;
         };
+        /** EpisodeRef */
+        EpisodeRef: {
+            /** Season */
+            season: number;
+            /** Number */
+            number: number;
+        };
         /**
          * EpisodeState
          * @enum {string}
          */
         EpisodeState: "upcoming" | "aired" | "watched";
+        /** FeedPage */
+        FeedPage: {
+            /** Items */
+            items: (components["schemas"]["WatchedEvent"] | components["schemas"]["CompletedEvent"] | components["schemas"]["RatedEvent"] | components["schemas"]["ReviewedEvent"] | components["schemas"]["PlannedEvent"])[];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** ForgotPasswordIn */
         ForgotPasswordIn: {
             /**
@@ -765,6 +949,13 @@ export interface components {
             /** Is Favorite */
             is_favorite?: boolean | null;
         };
+        /** LikeOut */
+        LikeOut: {
+            /** Likes */
+            likes: number;
+            /** Is Liked */
+            is_liked: boolean;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -823,6 +1014,13 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /** Page[CommentOut] */
+        Page_CommentOut_: {
+            /** Items */
+            items: components["schemas"]["CommentOut"][];
+            /** Has More */
+            has_more: boolean;
+        };
         /** Page[LibraryItemOut] */
         Page_LibraryItemOut_: {
             /** Items */
@@ -837,12 +1035,39 @@ export interface components {
             /** Has More */
             has_more: boolean;
         };
+        /** Page[UserSearchItem] */
+        Page_UserSearchItem_: {
+            /** Items */
+            items: components["schemas"]["UserSearchItem"][];
+            /** Has More */
+            has_more: boolean;
+        };
         /** Page[UserShort] */
         Page_UserShort_: {
             /** Items */
             items: components["schemas"]["UserShort"][];
             /** Has More */
             has_more: boolean;
+        };
+        /** PlannedEvent */
+        PlannedEvent: {
+            /** Id */
+            id: number;
+            actor: components["schemas"]["UserShort"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "planned";
+            /** Titles */
+            titles: components["schemas"]["TitleShort"][];
+            /** Total */
+            total: number;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -890,6 +1115,25 @@ export interface components {
             following: number;
             /** Reviews */
             reviews: number;
+        };
+        /** RatedEvent */
+        RatedEvent: {
+            /** Id */
+            id: number;
+            actor: components["schemas"]["UserShort"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "rated";
+            title: components["schemas"]["TitleShort"];
+            /** Rating */
+            rating: number;
         };
         /** RefreshIn */
         RefreshIn: {
@@ -957,6 +1201,12 @@ export interface components {
             created_at: string;
             /** Edited At */
             edited_at: string | null;
+            /** Likes */
+            likes: number;
+            /** Comments */
+            comments: number;
+            /** Is Liked */
+            is_liked: boolean;
         };
         /** ReviewPutIn */
         ReviewPutIn: {
@@ -976,6 +1226,23 @@ export interface components {
         ReviewSavedOut: {
             review: components["schemas"]["ReviewOut"];
             entry: components["schemas"]["LibraryItemOut"] | null;
+        };
+        /** ReviewedEvent */
+        ReviewedEvent: {
+            /** Id */
+            id: number;
+            actor: components["schemas"]["UserShort"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "reviewed";
+            review: components["schemas"]["ReviewOut"];
         };
         /** SeasonEpisode */
         SeasonEpisode: {
@@ -1123,6 +1390,21 @@ export interface components {
             /** Is Pro */
             is_pro: boolean;
         };
+        /** UserSearchItem */
+        UserSearchItem: {
+            /** Id */
+            id: number;
+            /** Username */
+            username: string | null;
+            /** Display Name */
+            display_name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Is Pro */
+            is_pro: boolean;
+            /** Is Following */
+            is_following: boolean;
+        };
         /** UserShort */
         UserShort: {
             /** Id */
@@ -1212,6 +1494,25 @@ export interface components {
             episodes: number;
             /** Movies */
             movies: number;
+        };
+        /** WatchedEvent */
+        WatchedEvent: {
+            /** Id */
+            id: number;
+            actor: components["schemas"]["UserShort"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "watched_episode";
+            title: components["schemas"]["TitleShort"];
+            first: components["schemas"]["EpisodeRef"];
+            last: components["schemas"]["EpisodeRef"];
         };
     };
     responses: never;
@@ -1470,6 +1771,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    search_api_v1_users_get: {
+        parameters: {
+            query: {
+                limit?: number;
+                offset?: number;
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_UserSearchItem_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -2062,6 +2396,260 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_comments_api_v1_reviews__review_id__comments_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CommentOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_comment_api_v1_reviews__review_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_comment_api_v1_comments__comment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_review_api_v1_reviews__review_id__like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_review_api_v1_reviews__review_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_comment_api_v1_comments__comment_id__like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_comment_api_v1_comments__comment_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_api_v1_users_me_feed_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
             };
             /** @description Validation Error */
             422: {

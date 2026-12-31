@@ -177,13 +177,14 @@ class UserTitleRepo(SQLAlchemyRepository[UserTitle]):
         res = await self.session.execute(stmt)
         return [UpNext(*row) for row in res.tuples()]
 
-    async def add_ignore_conflict(self, user_id: int, title_id: int) -> None:
-        """Добавить тайтл в «запланировано», если его ещё нет в библиотеке."""
-        await self.session.execute(
+    async def add_ignore_conflict(self, user_id: int, title_id: int) -> bool:
+        """Добавить тайтл в «запланировано». False — он уже был в библиотеке."""
+        res = await self.session.execute(
             insert(self.model)
             .values(user_id=user_id, title_id=title_id, status=LibraryStatus.planned)
             .on_conflict_do_nothing()
         )
+        return res.rowcount > 0
 
     async def find_with_title_for_update(
         self, user_id: int, title_id: int

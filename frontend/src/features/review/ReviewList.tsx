@@ -5,6 +5,7 @@ import type { ApiResult } from "../../api/result";
 import type { Review, ReviewPage } from "../../api/types";
 import { Button } from "../../components/Button";
 import { ReviewCard } from "./ReviewCard";
+import type { ReviewHeading } from "./ReviewCard";
 import { ReviewDialog } from "./ReviewDialog";
 
 type Ready = {
@@ -37,7 +38,7 @@ function sourceKey(source: ReviewSource): string {
 
 type Props = {
   source: ReviewSource;
-  heading: "title" | "author";
+  heading: ReviewHeading;
   editable: boolean; // свои рецензии в профиле можно править
   empty: ReactNode;
   onChanged?: () => void; // рецензию изменили или удалили

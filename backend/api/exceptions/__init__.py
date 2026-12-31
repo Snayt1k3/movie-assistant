@@ -12,7 +12,7 @@ from exceptions.library import (
     NotInLibraryError,
 )
 from exceptions.limits import TooManyRequestsError
-from exceptions.reviews import ReviewNotFoundError
+from exceptions.reviews import CommentForbiddenError, CommentNotFoundError, ReviewNotFoundError
 from exceptions.titles import TitleNotFoundError
 from exceptions.users import (
     CannotFollowSelfError,
@@ -24,6 +24,8 @@ from exceptions.users import (
 __all__ = [
     "AuthError",
     "CannotFollowSelfError",
+    "CommentForbiddenError",
+    "CommentNotFoundError",
     "EmailTakenError",
     "EpisodeNotAiredError",
     "EpisodeNotFoundError",

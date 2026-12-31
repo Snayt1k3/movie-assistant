@@ -27,8 +27,8 @@ export function AppLayout({ user }: Props) {
   return (
     <>
       <AppHeader user={user} onEpisodeMarked={() => setVersion((n) => n + 1)} />
-      {/* Нижний отступ на телефоне — под BottomNav */}
-      <div className="mx-auto max-w-295 px-5 pb-16 sm:px-14 md:pb-0">
+      {/* Нижний отступ — под BottomNav */}
+      <div className="mx-auto max-w-295 px-5 pb-16 sm:px-14 lg:pb-0">
         <Outlet key={version} />
       </div>
       <BottomNav />

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SEARCH_MAX, SEARCH_MIN, searchTitles } from "../../api/titles";
 import type { TitleSearchItem } from "../../api/types";
@@ -9,6 +9,9 @@ import { SEARCH_INPUT_ID } from "./focusSearch";
 
 // q — запрос, на который пришёл ответ: пока он отличается от набранного, идёт поиск
 type Result = { kind: "ok"; q: string; items: TitleSearchItem[] } | { kind: "error"; q: string };
+
+const footerLinkClass =
+  "text-accent hover:text-accent-hover focus-visible:outline-accent flex items-center px-4 text-sm font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2";
 
 // Поле с выпадающим списком. Фокус всегда в поле, стрелки двигают выделение (active).
 export function SearchBox() {
@@ -55,6 +58,11 @@ export function SearchBox() {
     setOpen(false);
     setActive(-1);
     setResult(null);
+  }
+
+  // Ctrl/Cmd + клик открывает новую вкладку, поиск здесь не трогаем
+  function resetOnLeave(e: MouseEvent) {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey) reset();
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -156,10 +164,7 @@ export function SearchBox() {
                 aria-selected={i === active}
                 tabIndex={-1}
                 to={`/title/${title.id}`}
-                onClick={(e) => {
-                  // Ctrl/Cmd + клик открывает новую вкладку, поиск здесь не трогаем
-                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey) reset();
-                }}
+                onClick={resetOnLeave}
                 className="flex items-center gap-3 p-2.5 hover:bg-white/7 aria-selected:bg-white/12"
               >
                 <span className="h-15 w-10 shrink-0 overflow-hidden rounded-md">
@@ -185,17 +190,24 @@ export function SearchBox() {
           <p role="status" className={message() === null ? "sr-only" : "p-4 text-sm"}>
             {message() ?? `Найдено: ${items.length}`}
           </p>
-          {items.length > 0 && (
+          <div className="border-line bg-raised sticky bottom-0 flex h-12 items-stretch justify-between border-t">
+            {items.length > 0 && (
+              <Link
+                to={`/catalog?${new URLSearchParams({ q })}`}
+                onClick={resetOnLeave}
+                className={footerLinkClass}
+              >
+                Все результаты<span className="hidden sm:inline">&nbsp;и фильтры</span>
+              </Link>
+            )}
             <Link
-              to={`/catalog?${new URLSearchParams({ q })}`}
-              onClick={(e) => {
-                if (!e.metaKey && !e.ctrlKey && !e.shiftKey) reset();
-              }}
-              className="text-accent hover:text-accent-hover focus-visible:outline-accent border-line bg-raised sticky bottom-0 flex h-12 items-center border-t px-4 text-sm font-bold focus-visible:outline-2 focus-visible:-outline-offset-2"
+              to={`/people?${new URLSearchParams({ q })}`}
+              onClick={resetOnLeave}
+              className={footerLinkClass}
             >
-              Все результаты и фильтры
+              Искать людей
             </Link>
-          )}
+          </div>
         </div>
       )}
     </div>

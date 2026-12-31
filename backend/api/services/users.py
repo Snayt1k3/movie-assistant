@@ -10,7 +10,7 @@ from exceptions import (
 from schemas.library import LibraryItemOut, LibraryParams
 from schemas.pagination import Page, PageParams
 from schemas.review import ReviewOut
-from schemas.user import ProfileOut, ProfileStats, UserShort
+from schemas.user import ProfileOut, ProfileStats, UserSearchItem, UserSearchParams, UserShort
 from sqlalchemy.exc import IntegrityError
 
 from common.interfaces import AbstractUow
@@ -57,6 +57,17 @@ class UserService:
                 return await uow.users.update_one(user.id, **values)
             except IntegrityError as e:
                 raise UsernameTakenError from e
+
+    async def search(self, viewer: User, params: UserSearchParams) -> Page[UserSearchItem]:
+        async with self.uow() as uow:
+            rows = await uow.users.search(
+                params.q, viewer.id, limit=params.limit + 1, offset=params.offset
+            )
+
+        return Page(
+            items=[UserSearchItem.from_row(row) for row in rows[: params.limit]],
+            has_more=len(rows) > params.limit,
+        )
 
     async def get_profile(self, ref: str, viewer: User | None) -> ProfileOut:
         async with self.uow() as uow:
@@ -121,7 +132,11 @@ class UserService:
         async with self.uow() as uow:
             owner, relation = await self._visible(uow, ref, viewer)
             rows = await uow.reviews.list_for_user(
-                owner.id, relation.audience, limit=params.limit + 1, offset=params.offset
+                owner.id,
+                viewer.id if viewer else None,
+                relation.audience,
+                limit=params.limit + 1,
+                offset=params.offset,
             )
 
         return Page(

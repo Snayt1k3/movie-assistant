@@ -4,8 +4,10 @@ import { Button } from "./components/Button";
 import { AuthPage } from "./features/auth/AuthPage";
 import { useSession } from "./features/auth/session";
 import { CatalogPage } from "./features/catalog/CatalogPage";
+import { FeedPage } from "./features/feed/FeedPage";
 import { HomePage } from "./features/home/HomePage";
 import { LibraryPage } from "./features/library/LibraryPage";
+import { PeoplePage } from "./features/people/PeoplePage";
 import { ProfilePage } from "./features/profile/ProfilePage";
 import { TitlePage } from "./features/title/TitlePage";
 
@@ -40,7 +42,9 @@ export default function App() {
           <Route element={<AppLayout user={session.user} />}>
             <Route path="/" element={<HomePage user={session.user} />} />
             <Route path="/catalog" element={<CatalogPage />} />
+            <Route path="/feed" element={<FeedPage />} />
             <Route path="/library" element={<LibraryPage user={session.user} />} />
+            <Route path="/people" element={<PeoplePage />} />
             <Route path="/title/:titleId" element={<TitlePage />} />
             <Route path="/u/:ref" element={<ProfilePage />} />
           </Route>

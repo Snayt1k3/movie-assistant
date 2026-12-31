@@ -9,6 +9,7 @@ from schemas.review import SPOILER_RANK, ReviewOut, ReviewPutIn, ReviewSavedOut
 from common.interfaces import AbstractUow
 from common.models import User, UserTitle
 from common.models.enums import LibraryStatus
+from services.activity import ActivityRecorder
 
 
 class ReviewService:
@@ -56,8 +57,9 @@ class ReviewService:
                 visibility=body.visibility,
             )
             row = await uow.reviews.find_row(user.id, title_id)
+            assert row is not None  # только что записали в этой же транзакции
+            await ActivityRecorder(uow, user.id).reviewed(title_id, row.review.id, body.visibility)
 
-        assert row is not None  # только что записали в этой же транзакции
         return ReviewSavedOut(
             review=ReviewOut.from_row(row),
             entry=LibraryItemOut.from_entry(entry, title) if entry else None,

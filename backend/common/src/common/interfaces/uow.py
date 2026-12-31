@@ -1,4 +1,5 @@
 import abc
+from contextlib import AbstractAsyncContextManager
 from typing import Self
 
 from common.interfaces.repository import AbstractRepository
@@ -34,6 +35,11 @@ class AbstractUow(abc.ABC):
 
     @abc.abstractmethod
     async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:
+        raise NotImplementedError
+
+    @abc.abstractmethod
+    def savepoint(self) -> AbstractAsyncContextManager:
+        """Часть транзакции, ошибка в которой не отменяет остальное."""
         raise NotImplementedError
 
     @abc.abstractmethod

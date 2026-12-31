@@ -4,9 +4,19 @@ from typing import Annotated, Self
 from zoneinfo import available_timezones
 
 from fastapi import Path
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from common.models.enums import LibraryStatus, Visibility
+from common.repositories.identity import UserSearchRow
+from schemas.pagination import PageParams
 
 # первая буква обязательна: так username не спутать с числовым id в /users/{ref}
 USERNAME_PATTERN = r"^[A-Za-z][A-Za-z0-9_]{2,31}$"
@@ -43,6 +53,32 @@ class UserShort(BaseModel):
     display_name: str
     avatar_url: str | None
     is_pro: bool
+
+
+class UserSearchParams(PageParams):
+    q: Annotated[
+        str,
+        # нулевой байт Postgres в строке не принимает
+        StringConstraints(
+            strip_whitespace=True, min_length=2, max_length=100, pattern=r"^[^\x00]*$"
+        ),
+    ]
+
+    @field_validator("q")
+    @classmethod
+    def _without_at(cls, value: str) -> str:
+        # на сайте имя показано как @username, так его и набирают
+        return value.removeprefix("@").lstrip()
+
+
+class UserSearchItem(UserShort):
+    # подписан ли на человека тот, кто ищет
+    is_following: bool
+
+    @classmethod
+    def from_row(cls, row: UserSearchRow) -> Self:
+        short = UserShort.model_validate(row.user)
+        return cls(**short.model_dump(), is_following=row.is_following)
 
 
 @cache

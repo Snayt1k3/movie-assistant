@@ -20,8 +20,8 @@ export function AppHeader({ user, onEpisodeMarked }: Props) {
         >
           <Logo compact />
         </Link>
-        {/* На телефоне разделы внизу, см. BottomNav */}
-        <nav aria-label="Разделы сайта" className="hidden gap-6 self-stretch md:flex">
+        {/* На телефоне и планшете разделы внизу, см. BottomNav */}
+        <nav aria-label="Разделы сайта" className="hidden gap-6 self-stretch lg:flex">
           {sections.map(({ to, label }) => (
             // NavLink сам ставит aria-current="page" открытому разделу.
             // Черта под ним ложится на нижнюю границу шапки
@@ -34,7 +34,7 @@ export function AppHeader({ user, onEpisodeMarked }: Props) {
             </NavLink>
           ))}
         </nav>
-        <div className="min-w-0 flex-1 md:ml-auto md:max-w-90">
+        <div className="min-w-0 flex-1 lg:ml-auto lg:max-w-90">
           <SearchBox />
         </div>
         <NotificationBell timeZone={user.timezone} onEpisodeMarked={onEpisodeMarked} />

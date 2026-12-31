@@ -86,6 +86,21 @@ export function daysAgo(day: string, today: string): string {
   return `${plural(days, ["день", "дня", "дней"])} назад`;
 }
 
+// «только что», «5 мин назад», «3 ч назад», «2 дня назад», дальше недели — «3 октября 2026»
+export function timeAgo(iso: string): string {
+  const date = new Date(iso);
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60_000);
+  if (minutes < 1) return "только что";
+  if (minutes < 60) return `${minutes} мин назад`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ч назад`;
+  const days = Math.floor(hours / 24);
+  if (days <= 7) return `${plural(days, ["день", "дня", "дней"])} назад`;
+  return new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", year: "numeric" })
+    .format(date)
+    .replace(/\s*г\.$/, "");
+}
+
 // «сегодня», «завтра», «вчера», «18 дек»
 export function nearDay(day: string, today: string): string {
   if (day === today) return "сегодня";

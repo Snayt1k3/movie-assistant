@@ -60,8 +60,6 @@ class Review(IdMixin, CreatedAtMixin, Base):
     visibility: Mapped[Visibility] = mapped_column(
         visibility_enum, server_default=Visibility.public
     )
-    likes_count: Mapped[int] = mapped_column(server_default="0")
-    comments_count: Mapped[int] = mapped_column(server_default="0")
     edited_at: Mapped[datetime.datetime | None]
     deleted_at: Mapped[datetime.datetime | None]
 
@@ -79,13 +77,13 @@ class Comment(IdMixin, CreatedAtMixin, Base):
     )
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    subject_type: Mapped[str] = mapped_column(Text)  # title | review | episode
+    subject_type: Mapped[str] = mapped_column(Text)  # SubjectType
     subject_id: Mapped[int] = mapped_column(BigInteger)
-    parent_id: Mapped[int | None] = mapped_column(ForeignKey("comments.id", ondelete="CASCADE"))
+    # комментарий, на который отвечают
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("comments.id", ondelete="SET NULL"))
     title_id: Mapped[int | None] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
     body: Mapped[str] = mapped_column(Text)
     spoiler_rank: Mapped[int] = mapped_column(server_default="0")
-    likes_count: Mapped[int] = mapped_column(server_default="0")
     deleted_at: Mapped[datetime.datetime | None]
 
 
@@ -96,7 +94,7 @@ class Reaction(CreatedAtMixin, Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
-    subject_type: Mapped[str] = mapped_column(Text, primary_key=True)  # review | comment
+    subject_type: Mapped[str] = mapped_column(Text, primary_key=True)  # SubjectType
     subject_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     kind: Mapped[str] = mapped_column(Text, primary_key=True, server_default="like")
 
@@ -118,8 +116,7 @@ class ActivityEvent(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, autoincrement=True)
     actor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
-    # rated | reviewed | watched_episode | completed | added_to_list | followed
-    type: Mapped[str] = mapped_column(Text)
+    type: Mapped[str] = mapped_column(Text)  # ActivityType
     title_id: Mapped[int | None] = mapped_column(ForeignKey("titles.id", ondelete="CASCADE"))
     subject_id: Mapped[int | None] = mapped_column(BigInteger)
     payload: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))

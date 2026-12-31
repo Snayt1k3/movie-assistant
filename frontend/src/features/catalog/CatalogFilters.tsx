@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { SEARCH_MAX, SEARCH_MIN } from "../../api/titles";
 import type { Genre } from "../../api/types";
+import { QueryField } from "../../components/QueryField";
 import { Select } from "../../components/Select";
 import {
   catalogQuery,
@@ -51,7 +51,7 @@ export function CatalogFilters({ filters, onChange }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 md:flex-row">
-        <QueryField q={filters.q} onSearch={(q) => change({ q })} />
+        <QueryField label="Название" q={filters.q} onSearch={(q) => change({ q })} />
         <div
           role="group"
           aria-label="Что искать"
@@ -173,49 +173,6 @@ export function CatalogFilters({ filters, onChange }: Props) {
         )}
       </div>
     </div>
-  );
-}
-
-type QueryProps = { q: string; onSearch: (q: string) => void };
-
-// Набранное уходит в адрес после паузы, чтобы не искать на каждую букву
-function QueryField({ q, onSearch }: QueryProps) {
-  const [text, setText] = useState(q);
-  const [sent, setSent] = useState(q); // что отправили отсюда
-  const [shown, setShown] = useState(q);
-
-  // Запрос сменили снаружи: сброс, поиск в шапке, «назад». Своё же изменение текст не трогает,
-  // иначе стёрлись бы пробел или буквы, набранные за это время
-  if (q !== shown) {
-    setShown(q);
-    if (q !== sent) {
-      setSent(q);
-      setText(q);
-    }
-  }
-
-  const trimmed = text.trim();
-  const next = trimmed.length >= SEARCH_MIN ? trimmed : "";
-  useEffect(() => {
-    if (next === q) return;
-    const timer = setTimeout(() => {
-      setSent(next);
-      onSearch(next);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [next, q, onSearch]);
-
-  return (
-    <input
-      type="search"
-      aria-label="Название"
-      placeholder="Название"
-      autoComplete="off"
-      maxLength={SEARCH_MAX}
-      value={text}
-      onChange={(e) => setText(e.currentTarget.value)}
-      className="rounded-control bg-surface text-text placeholder:text-subtle focus:ring-accent h-12 w-full min-w-0 px-4 text-base ring-1 ring-white/15 outline-hidden ring-inset focus:ring-2"
-    />
   );
 }
 

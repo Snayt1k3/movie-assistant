@@ -20,6 +20,11 @@ export const sections: Section[] = [
     ),
   },
   {
+    to: "/feed",
+    label: "Лента",
+    icon: <path d="M4 6h16M4 12h16M4 18h10" />,
+  },
+  {
     to: "/library",
     label: "Библиотека",
     icon: (

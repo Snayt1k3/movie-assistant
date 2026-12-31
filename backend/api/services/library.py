@@ -13,6 +13,7 @@ from schemas.library import LibraryItemOut
 from common.interfaces import AbstractUow
 from common.models import Episode, Title, UserTitle
 from common.models.enums import FINISHED_STATUSES, LibraryStatus
+from services.activity import ActivityRecorder
 
 
 class LibraryService:
@@ -26,9 +27,17 @@ class LibraryService:
         async with self.uow() as uow:
             if await uow.titles.find_one(id=title_id) is None:
                 raise TitleNotFoundError
-            await uow.user_titles.add_ignore_conflict(user_id, title_id)
+            added = await uow.user_titles.add_ignore_conflict(user_id, title_id)
             entry, title = await self._lock(uow, user_id, title_id)
-            return await self._save(uow, entry, title, self._status_values(entry, status))
+            before = entry.status
+            saved = await self._save(uow, entry, title, self._status_values(entry, status))
+
+            activity = ActivityRecorder(uow, user_id)
+            if added and status == LibraryStatus.planned:
+                await activity.planned(title_id)
+            if self._just_completed(before, saved):
+                await activity.completed(title_id)
+            return saved
 
     async def update(self, user_id: int, title_id: int, values: dict) -> LibraryItemOut:
         """Поменять статус, оценку или избранное. Отметки серий статус не трогает."""
@@ -36,7 +45,15 @@ class LibraryService:
             entry, title = await self._lock(uow, user_id, title_id)
             if "status" in values:
                 values = values | self._status_values(entry, values["status"])
-            return await self._save(uow, entry, title, values)
+            before, rating_before = entry.status, entry.rating
+            saved = await self._save(uow, entry, title, values)
+
+            activity = ActivityRecorder(uow, user_id)
+            if self._just_completed(before, saved):
+                await activity.completed(title_id)
+            if saved.rating is not None and saved.rating != rating_before:
+                await activity.rated(title_id)
+            return saved
 
     async def remove(self, user_id: int, title_id: int) -> None:
         """Убрать тайтл из библиотеки вместе с отметками серий."""
@@ -44,6 +61,7 @@ class LibraryService:
             await self._lock(uow, user_id, title_id)
             await uow.user_episodes.delete_many(user_id=user_id, title_id=title_id)
             await uow.user_titles.delete_many(user_id=user_id, title_id=title_id)
+            await ActivityRecorder(uow, user_id).removed(title_id)
 
     async def mark_next_episode(self, user_id: int, title_id: int) -> LibraryItemOut:
         """
@@ -66,7 +84,10 @@ class LibraryService:
                 user_id=user_id, episode_id=episode.id, title_id=title_id
             )
             status = await self._status_after(uow, title, episode.rank)
-            return await self._save_progress(uow, entry, title, episode.rank, status)
+            before = entry.status
+            saved = await self._save_progress(uow, entry, title, episode.rank, status)
+            await self._record_watched(uow, user_id, before, saved, episode, episode)
+            return saved
 
     async def mark_up_to(self, user_id: int, title_id: int, episode_id: int) -> LibraryItemOut:
         """
@@ -82,9 +103,18 @@ class LibraryService:
                 raise EpisodeNotAiredError
 
             await uow.user_episodes.add_up_to(user_id, title_id, episode.rank)
+            # с какой серии продолжили
+            first = await uow.episodes.next_aired(
+                title_id, entry.progress_rank, include_undated=True
+            )
+            advanced = episode.rank > entry.progress_rank
             rank = max(entry.progress_rank, episode.rank)
             status = await self._status_after(uow, title, rank)
-            return await self._save_progress(uow, entry, title, rank, status)
+            before = entry.status
+            saved = await self._save_progress(uow, entry, title, rank, status)
+            if advanced:
+                await self._record_watched(uow, user_id, before, saved, first or episode, episode)
+            return saved
 
     async def unmark_from(self, user_id: int, title_id: int, episode_id: int) -> LibraryItemOut:
         """Снять отметки с серии и всех после неё; «просмотрено» станет «смотрю»."""
@@ -143,7 +173,31 @@ class LibraryService:
         status = entry.status
         if status == LibraryStatus.completed:
             status = LibraryStatus.watching
-        return await self._save_progress(uow, entry, title, rank, status)
+        saved = await self._save_progress(uow, entry, title, rank, status)
+        await ActivityRecorder(uow, entry.user_id).unwatched(
+            entry.title_id, last[0] if last else None
+        )
+        return saved
+
+    @staticmethod
+    def _just_completed(before: LibraryStatus, saved: LibraryItemOut) -> bool:
+        return saved.status == LibraryStatus.completed and before != LibraryStatus.completed
+
+    async def _record_watched(
+        self,
+        uow: AbstractUow,
+        user_id: int,
+        before: LibraryStatus,
+        saved: LibraryItemOut,
+        first: Episode,
+        last: Episode,
+    ) -> None:
+        """Событие ленты об отмеченных сериях; последняя серия — «досмотрено»."""
+        activity = ActivityRecorder(uow, user_id)
+        if self._just_completed(before, saved):
+            await activity.completed(saved.title.id)
+        else:
+            await activity.watched(saved.title.id, first, last)
 
     async def _save_progress(
         self, uow: AbstractUow, entry: UserTitle, title: Title, rank: int, status: LibraryStatus

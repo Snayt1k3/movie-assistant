@@ -2,17 +2,19 @@ import { z } from "zod";
 import { authedRequest, failureMessage, getParsed } from "./authed";
 import { LibraryItemSchema, TitleShortSchema } from "./library";
 import type { ApiResult } from "./result";
-import type { Review, ReviewPage, ReviewPut, ReviewSaved } from "./types";
+import type { Review, ReviewPage, ReviewPut, ReviewSaved, UserShort } from "./types";
+
+export const AuthorSchema = z.object({
+  id: z.number(),
+  username: z.string().nullable(),
+  display_name: z.string(),
+  avatar_url: z.string().nullable(),
+  is_pro: z.boolean(),
+}) satisfies z.ZodType<UserShort>;
 
 export const ReviewSchema = z.object({
   id: z.number(),
-  author: z.object({
-    id: z.number(),
-    username: z.string().nullable(),
-    display_name: z.string(),
-    avatar_url: z.string().nullable(),
-    is_pro: z.boolean(),
-  }),
+  author: AuthorSchema,
   title: TitleShortSchema,
   body: z.string(),
   has_spoilers: z.boolean(),
@@ -20,6 +22,9 @@ export const ReviewSchema = z.object({
   rating: z.number().nullable(), // оценка автора в его библиотеке
   created_at: z.string(),
   edited_at: z.string().nullable(),
+  likes: z.number(),
+  comments: z.number(),
+  is_liked: z.boolean(), // лайк зрителя
 }) satisfies z.ZodType<Review>;
 
 const ReviewPageSchema = z.object({

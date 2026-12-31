@@ -49,6 +49,28 @@ class NotificationKind(enum.StrEnum):
     movie_release = "movie_release"
 
 
+class SubjectType(enum.StrEnum):
+    """К чему относится лайк или комментарий."""
+
+    review = "review"
+    comment = "comment"
+
+
+class ActivityType(enum.StrEnum):
+    """
+    Событие ленты. Хранится сам факт: оценку, статус и рецензию лента берёт текущие.
+    """
+
+    # payload: first и last — от какой до какой серии, {season, number, rank}
+    watched_episode = "watched_episode"
+    completed = "completed"
+    rated = "rated"
+    # subject_id — рецензия
+    reviewed = "reviewed"
+    # payload: title_ids; добавленное за один заход — одно событие
+    planned = "planned"
+
+
 def pg_enum(enum_cls: type[enum.StrEnum], name: str) -> ENUM:
     return ENUM(enum_cls, name=name, values_callable=lambda e: [m.value for m in e])
 
